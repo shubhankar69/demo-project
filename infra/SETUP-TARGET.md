@@ -72,6 +72,27 @@ wrong settings and misses `tsconfig.build.json`.
 The identity service owns `identity_db`. The payment service owns
 `payment_db`. The aggregator connects to neither — it stores nothing.
 
+### If the machine has no `psql`
+
+There is plain SQL for the whole thing. Copy these files to the machine and
+paste them into whatever console the PostgreSQL is reached through:
+
+| File | What it is | Where it runs |
+|---|---|---|
+| `infra/postgres/schema-only.sql` | The role, the two databases and both schemas | Part 1 against `postgres`, Part 2 against `identity_db`, Part 3 against `payment_db` |
+| `infra/postgres/seed-identity.sql` | The four demo customers | `identity_db` |
+| `infra/postgres/seed-payment.sql` | The transaction history and its event trails | `payment_db` |
+
+The schema file is split into parts on purpose, because `CREATE DATABASE`
+cannot run inside a transaction block and most consoles run a whole script in
+one. Run the two `CREATE DATABASE` statements on their own. The seed files
+are optional — without them the services start and sign in works, there is
+just no history to look at.
+
+The timestamps in the seed files are relative to the moment you run them, so
+the history always reads as "the last seven months" rather than as a fixed
+date.
+
 ### The credentials are yours to choose
 
 `primerica` / `primerica` is only the development default. **Use whatever
@@ -399,6 +420,37 @@ All of steps 2 to 4 in one command:
 | `--skip-db` | no | The databases already exist |
 | `--skip-seed` | no | Do not load the demo data |
 | `--reset-seed` | no | Clear the demo accounts first |
+
+## Without `psql` and without the script
+
+If the machine has neither `psql` nor the Node toolchain, use the raw SQL
+files directly:
+
+```bash
+# Copy these to the machine.
+infra/postgres/schema-only.sql
+infra/postgres/seed-identity.sql
+infra/postgres/seed-payment.sql
+```
+
+Then, in the console:
+
+1. Connect to `postgres` and run Part 1 of `schema-only.sql`. Run the two
+   `CREATE DATABASE` statements **on their own** — they cannot run inside a
+   transaction.
+2. Connect to `identity_db` and run Part 2, then `seed-identity.sql`.
+3. Connect to `payment_db` and run Part 3, then `seed-payment.sql`.
+
+The migrations are in those files. The service still runs `prisma migrate
+deploy` at start-up if you build it, and it finds the schema already there
+and does nothing.
+
+`infra/postgres/export-sql.mjs` regenerates the two seed files from a
+database that already has the demo data in it, if you ever need them again:
+
+```bash
+node infra/postgres/export-sql.mjs
+```
 
 An example with the other machine's own credentials, and an existing role:
 
