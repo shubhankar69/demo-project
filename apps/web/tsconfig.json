@@ -15,6 +15,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
     "types": ["vite/client", "vitest/globals"],
     "baseUrl": ".",
     "paths": {

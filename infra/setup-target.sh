@@ -232,10 +232,27 @@ else
   note "node_modules is already there. Run 'npm install' yourself if it is stale."
 fi
 
+# A build state file copied from another machine tells TypeScript that the
+# output is up to date, so it emits nothing and the service has no dist to
+# run. It is cleared before the build.
+STALE=$(find apps packages -name '*.tsbuildinfo' -not -path '*/node_modules/*' -not -path '*/dist/*' 2>/dev/null | wc -l)
+if [[ "$STALE" -gt 0 ]]; then
+  note "clearing $STALE stale build state files"
+  find apps packages -name '*.tsbuildinfo' -not -path '*/node_modules/*' -not -path '*/dist/*' -delete 2>/dev/null || true
+fi
+
 npm run build --workspace @demo/contracts
 npm run build --workspace @demo/platform
+npm run build --workspace @demo/mock-gateway
 npm run prisma:generate --workspaces --if-present
-note "contracts, platform and the Prisma clients are built"
+
+# The three services are built here too. `npm install` does not build them,
+# so without this there is no dist for them to run from.
+npm run build --workspace @demo/identity-service
+npm run build --workspace @demo/payment-service
+npm run build --workspace @demo/aggregator-service
+
+note "the shared packages, the mock gateway and the three services are built"
 
 # --- 5. the schema ------------------------------------------------------
 

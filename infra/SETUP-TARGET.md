@@ -234,10 +234,7 @@ session store.
 cd /opt/primerica-demo-project
 
 npm install
-
-npm run build --workspace @demo/contracts
-npm run build --workspace @demo/platform
-npm run prisma:generate --workspaces --if-present
+npm run build
 
 npm run prisma:deploy --workspace @demo/identity-service
 npm run prisma:deploy --workspace @demo/payment-service
@@ -245,9 +242,20 @@ npm run prisma:deploy --workspace @demo/payment-service
 npm run seed
 ```
 
-`npm install` runs the `postinstall` hook, which builds the two shared
-packages and generates the Prisma clients. The four commands after it are
-therefore only needed if you install with `--ignore-scripts`.
+**Both `npm install` and `npm run build` are needed.** `npm install` runs the
+`postinstall` hook, which builds the three shared packages — `contracts`,
+`platform` and `mock-gateway` — and generates the Prisma clients. It does
+*not* build the three services: they are built by `npm run build`, and without
+it there is no `dist` for them to run from, which shows up as
+`Cannot find module .../dist/main.js`.
+
+If the folder was copied from another machine, clear the stale build state
+first. A `tsconfig.tsbuildinfo` file tells TypeScript the output is already
+up to date, so it emits nothing:
+
+```bash
+find apps packages -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
+```
 
 `npm run seed` runs the identity seed and then the payment seed, in that
 order, because the payment history references user ids the identity seed
@@ -277,7 +285,7 @@ fails with `502 UPSTREAM_ERROR`.
 
 ```bash
 # 1. the card gateway, on :3003
-node packages/mock-gateway/dist/main.js
+npm run start:gateway
 
 # 2. the identity service, on :3001
 npm run start:prod --workspace @demo/identity-service
@@ -288,6 +296,9 @@ npm run start:prod --workspace @demo/payment-service
 # 4. the aggregator, on :3000
 npm run start:prod --workspace @demo/aggregator-service
 ```
+
+`npm run start:gateway` is `node packages/mock-gateway/dist/main.js` run from
+the package's own folder. The `dist` is built by `npm install` — see step 4.
 
 `npm run start:prod` runs the built code in `dist`. Use
 `npm run start:dev` instead while you are changing things — it watches and
