@@ -25,7 +25,7 @@ The rule of thumb: a behaviour is asserted at the lowest layer that can actually
 | Unit | Jest with ts-jest | In `packages/contracts`, in `packages/platform`, and in each service's `src` tree. Runs in CI on every push | Pure functions only. No Nest application context, no database. The resilience rules are tested here, against a real local HTTP server. |
 | Unit and component | Vitest with Testing Library | In `apps/web/src` | The money rules, the idempotency behaviour and the whole app driven through the journeys a user takes. The aggregator and the gateway are stood in for. |
 | Integration | Jest with ts-jest, plus Supertest for HTTP-level calls | In each service's `test` folder. Runs in CI against a Postgres container | Real Postgres 16 and the real mock gateway. No database mock, ever. |
-| End to end | Playwright | In `apps/web/e2e`. Runs in CI against the full stack from `infra/docker-compose.yml` | Drives the API exactly as the browser does. The web dev server is started by Playwright, and the API is called directly through the aggregator. **Not written yet.** |
+| End to end | Playwright | In `apps/web/e2e`. Runs in CI against the full stack from `infra/docker-compose.yml` | Drives the browser against the whole stack. The web dev server is started by Playwright, and the API is called directly through the aggregator. |
 | Contracts | TypeScript types in `packages/contracts` | Checked by `tsc --noEmit` in CI | The same package types the aggregator, the identity service and the payment service use, so a mismatch is a compile error rather than a runtime surprise. |
 
 CI order: unit, then integration (Postgres container up), then end to end (full stack up).
@@ -162,6 +162,14 @@ Playwright drives the real stack. Every request goes to the aggregator at `http:
 | Scenario | Steps | Assertion |
 |---|---|---|
 | Happy path | Log in as `dana@example.com`. `POST /api/v1/payments` with `{amountCents: 12550, currency: "USD", cardToken: <token for 4242424242424242>}` and an `Idempotency-Key` header | 200. `replayed` is `false`. The transaction is `SUCCEEDED`. Exactly one `transactions` row and one gateway call. The response carries `meta.requestId` and a `services.payment.ok` of `true` |
+| Sign in and the dashboard | Fill the form, sign in | The dashboard shows the account summary and the recent activity |
+| A wrong password | Fill the form with a wrong password | The message does not say which half was wrong |
+| A suspended account | Sign in as `suspended@example.com` | The screen says the account is suspended |
+| A declined card | Pay with `4000000000000002` | The decline banner, with the reason and the card |
+| A bad card number | Pay with a number that fails the Luhn check | The field error, and no request to the gateway |
+| The history | Open the history, expand a row | The transaction and its event trail |
+| Paging | Move to the next page | The cursor moves on, and the position updates |
+| The detail panel | Open it and press `Escape` | It closes, and the focus goes back to the row |
 | Declined card | Same request with the token for `4000000000000002` | 402. Error code `PAYMENT_DECLINED`. One `FAILED` row with `failure_code` `card_declined` and no successful charge |
 | Double submit | Fire two `POST /api/v1/payments` requests with the same `Idempotency-Key` at the same time | One returns `replayed: false`, the other `replayed: true`. Both carry the same transaction id. Exactly one transaction row exists. Exactly one charge reaches the gateway |
 | Same key, different amount | Send key K with amount 12550, then key K with amount 99900 | The first returns 200. The second returns 409 with code `IDEMPOTENCY_KEY_REUSED`. One transaction row. One gateway call |

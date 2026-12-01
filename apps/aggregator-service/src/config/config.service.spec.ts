@@ -17,7 +17,10 @@ describe('loadConfig', () => {
     expect(config.paymentBaseUrl).toBe('http://localhost:3002');
     expect(config.identityTimeoutMs).toBe(3000);
     expect(config.paymentTimeoutMs).toBe(5000);
-    expect(config.corsOrigins).toEqual(['http://localhost:5173']);
+    expect(config.corsOrigins).toEqual([
+      'http://localhost:5173',
+      'http://localhost:4173',
+    ]);
     expect(config.nodeEnv).toBe('development');
   });
 

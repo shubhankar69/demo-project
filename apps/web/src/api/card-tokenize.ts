@@ -10,8 +10,19 @@
  * client-side SDK, and the raw number never reaches the platform at all.
  */
 
-/** The base URL of the mock gateway. */
-export const GATEWAY_BASE_URL = import.meta.env.VITE_GATEWAY_BASE_URL ?? 'http://localhost:3003';
+/**
+ * The base URL of the mock gateway.
+ *
+ * It is empty by default, so the tokenisation call goes to the same origin
+ * as the app and the Vite server proxies it through to the gateway. That
+ * means there is no second origin to allow and no CORS to get wrong,
+ * whichever port the app is served on — `:5173` for the dev server, `:4173`
+ * for the preview server, or anything else.
+ *
+ * Set `VITE_GATEWAY_BASE_URL` to an absolute URL for a static deployment
+ * that does not proxy `/v1`. The gateway has to allow the app's origin then.
+ */
+export const GATEWAY_BASE_URL = import.meta.env.VITE_GATEWAY_BASE_URL ?? '';
 
 export interface CardToken {
   /** The opaque token. This is what is sent to the aggregator. */

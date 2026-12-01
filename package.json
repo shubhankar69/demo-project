@@ -25,6 +25,7 @@
     "seed:reset": "npm run seed --workspace @demo/payment-service -- --reset",
     "test:unit": "npm test --workspaces --if-present",
     "test:integration": "npm run test:e2e --workspaces --if-present",
+    "test:browser": "npm run e2e --workspace @demo/web",
     "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:reset": "docker compose -f infra/docker-compose.yml down -v && docker compose -f infra/docker-compose.yml up -d postgres",

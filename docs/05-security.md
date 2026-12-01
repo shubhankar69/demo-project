@@ -288,7 +288,7 @@ the service code cannot leak one.
 | `GATEWAY_MODE` | payment | `mock` uses the mock gateway on `:3003`; `stripe` uses the real gateway. | Not a secret. |
 | `GATEWAY_BASE_URL` | payment | The gateway base URL. | Not a secret. |
 | `STRIPE_SECRET_KEY` | payment | The real gateway's API key. Only set when `GATEWAY_MODE=stripe`. | Never committed. Never sent to the browser. |
-| `CORS_ALLOWED_ORIGINS` | aggregator | The origins allowed to call the API, in this demo `http://localhost:5173`. | Not a secret. |
+| `CORS_ALLOWED_ORIGINS` | aggregator, mock gateway | The origins allowed to call the API, in this demo `http://localhost:5173,http://localhost:4173`. | Not a secret. |
 | `NODE_ENV` | all | Environment name. | Not a secret. |
 | `LOG_LEVEL` | all | Log verbosity. | Not a secret. |
 

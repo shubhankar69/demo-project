@@ -171,7 +171,7 @@ The refresh coordinator solves this with a single shared promise:
 
 The result is exactly one `POST /api/v1/auth/refresh` per expiry, however many requests were in flight.
 
-**Card tokenisation call.** The one call the web app makes that does not go to the aggregator. See section 8.
+**Card tokenisation call.** The one call the web app makes that does not go to the aggregator. It goes to the same origin as the app by default and is proxied through to the gateway, so it is not a second origin. See section 8.
 
 ---
 
@@ -279,7 +279,7 @@ The token-issuing call is a mock-gateway detail. It is not part of the platform 
 
 ## 10. Reaching the aggregator from the dev server
 
-The dev server runs on `http://localhost:5173`. The aggregator runs on `http://localhost:3000` and is configured with `CORS_ORIGIN=http://localhost:5173`.
+The dev server runs on `http://localhost:5173`. The aggregator runs on `http://localhost:3000` and is configured with `CORS_ORIGIN=http://localhost:5173,http://localhost:4173`.
 
 Two supported setups:
 
@@ -290,4 +290,25 @@ Two supported setups:
 
 The app uses the same base URL and headers in both cases, so no component changes between them.
 
-The mock gateway on `:3003` is a separate origin and is reached directly by the browser for the one card tokenisation call. It therefore also needs to allow the web origin.
+The mock gateway on `:3003` is reached for the one card tokenisation call. By
+default that call goes to the **same origin** as the app, and the Vite server
+proxies it through to the gateway, so there is no second origin to allow and
+no CORS to get wrong on any port. Set `VITE_GATEWAY_BASE_URL` to an absolute
+URL for a static deployment that does not proxy `/v1`; the gateway then has
+to allow the app's origin.
+
+### The two web origins
+
+The app is served on `:5173` by the Vite dev server and on `:4173` by the
+Vite preview server, which serves the built app. The browser sends the origin
+it was served from, so **both** have to be on the aggregator's
+`CORS_ALLOWED_ORIGINS`:
+
+```
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
+```
+
+Both are in the default. When the app is served from an origin that is not on
+the list, the browser blocks the request and the console shows a CORS error.
+The symptom is a sign-in that never answers, because the login call is the
+first one to be blocked.

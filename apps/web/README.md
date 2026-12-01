@@ -29,8 +29,12 @@ inside the history screen.
 # From the repo root, once.
 npm install
 
-# Start it.
+# The dev server, on :5173.
 npm run start:web
+
+# Or the built app, served by the preview server on :4173.
+npm run build --workspace @demo/web
+npm run preview --workspace @demo/web
 ```
 
 The aggregator (`:3000`), the identity service (`:3001`), the payment service
@@ -40,7 +44,7 @@ Configuration is read from the environment — see `.env.example`.
 | Variable | Purpose | Default |
 |---|---|---|
 | `VITE_API_BASE_URL` | The base URL of the aggregator's public API. | `http://localhost:3000/api/v1` |
-| `VITE_GATEWAY_BASE_URL` | The mock gateway, for the one card tokenisation call. | `http://localhost:3003` |
+| `VITE_GATEWAY_BASE_URL` | The mock gateway, for the one card tokenisation call. Empty by default, so the call goes to the same origin as the app and the Vite server proxies it through to the gateway. | empty |
 
 A `VITE_`-prefixed variable is compiled into the browser bundle and is public
 by definition. No secret ever uses that prefix.
@@ -49,21 +53,56 @@ Two setups are supported, and the app behaves the same in both:
 
 | Setup | Configuration |
 |---|---|
-| Direct, cross-origin | `VITE_API_BASE_URL=http://localhost:3000/api/v1` and `CORS_ALLOWED_ORIGINS=http://localhost:5173` on the aggregator. The default. |
+| Direct, cross-origin | `VITE_API_BASE_URL=http://localhost:3000/api/v1` and `CORS_ALLOWED_ORIGINS` on the aggregator. The default. |
 | Dev proxy, same-origin | `VITE_API_BASE_URL=/api/v1` and the `server.proxy` entry in `vite.config.ts`. CORS is not involved. |
+
+The card tokenisation call is same-origin either way, because it is proxied
+through `/v1` rather than called cross-origin.
+
+### The two web origins
+
+The app runs on `:5173` as a dev server and on `:4173` as a preview server.
+The browser sends the origin it was served from, so **both** have to be on
+the aggregator's `CORS_ALLOWED_ORIGINS`:
+
+```
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
+```
+
+Both are in the default. If the browser console shows a CORS error, the
+origin it is complaining about is not on that list. To see what the server
+answers:
+
+```bash
+curl -i -X OPTIONS http://localhost:3000/api/v1/auth/login \
+  -H 'Origin: http://localhost:4173' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type' | grep -i access-control
+```
+
+No `Access-Control-Allow-Origin` line means the origin is not allowed.
 
 ## Tests
 
 ```bash
-npm test --workspace @demo/web
+npm test --workspace @demo/web        # unit and component, Vitest
+npm run e2e --workspace @demo/web     # end to end, Playwright
 ```
 
-The suite is Vitest with Testing Library. It covers the money rules and the
-idempotency behaviour in isolation, and then drives the whole app through
-the journeys a user takes: signing in, reading the dashboard, taking a
-payment, seeing a decline, and retrying a failed attempt.
+The Vitest suite covers the money rules and the idempotency behaviour in
+isolation, and then drives the whole app through the journeys a user takes:
+signing in, reading the dashboard, taking a payment, seeing a decline, and
+retrying a failed attempt.
 
-The Playwright suite the testing strategy describes is not written yet.
+The Playwright suite drives a real browser against the whole stack. It needs
+the browser binaries, once:
+
+```bash
+npm run e2e:install --workspace @demo/web
+```
+
+It needs the aggregator, the identity service, the payment service and the
+mock gateway running. Playwright starts the web server itself.
 
 ## The parts worth knowing
 

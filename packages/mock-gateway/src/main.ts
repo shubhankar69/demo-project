@@ -25,8 +25,14 @@ const store = new Store();
  * The tokenisation call is the one request the browser makes that does not
  * go through the aggregator, so the gateway is a separate origin from the
  * web app and needs to allow it itself.
+ *
+ * Both web-app origins are allowed by default: `:5173` is the Vite dev
+ * server and `:4173` is the Vite preview server, which serves the built
+ * app.
  */
-const CORS_ORIGINS = (process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:5173')
+const CORS_ORIGINS = (
+  process.env.CORS_ALLOWED_ORIGINS ?? 'http://localhost:5173,http://localhost:4173'
+)
   .split(',')
   .map((origin) => origin.trim())
   .filter((origin) => origin.length > 0);

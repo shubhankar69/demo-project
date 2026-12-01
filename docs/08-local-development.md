@@ -113,7 +113,7 @@ configuration files to edit, and no secrets in the repository.
 | `CIRCUIT_VOLUME_THRESHOLD` | The calls in the window before the share is considered. | `5` |
 | `CIRCUIT_ROLLING_COUNT_TIMEOUT_MS` | The window the share is measured over. | `10000` |
 | `CIRCUIT_RESET_MS` | How long a circuit stays open before a probe goes through. | `30000` |
-| `CORS_ALLOWED_ORIGINS` | Browser origins allowed to call the aggregator, comma separated. `CORS_ORIGIN` is accepted as a single-origin alias. | `http://localhost:5173` |
+| `CORS_ALLOWED_ORIGINS` | Browser origins allowed to call the aggregator, comma separated. `CORS_ORIGIN` is accepted as a single-origin alias. `:5173` is the Vite dev server and `:4173` is the Vite preview server. | `http://localhost:5173,http://localhost:4173` |
 | `RATE_LIMIT_ENABLED` | Whether the per-process rate limit is switched on. | `true` |
 | `RATE_LIMIT_WINDOW_MS` | The window the limit is counted over. | `60000` |
 | `RATE_LIMIT_MAX` | Requests per window per address, on the ordinary routes. | `120` |
@@ -157,7 +157,7 @@ verifies the tokens it is given.
 | Variable | Purpose | Development value |
 |---|---|---|
 | `VITE_API_BASE_URL` | Base URL of the aggregator's public API, including the version prefix. | `http://localhost:3000/api/v1` |
-| `VITE_GATEWAY_BASE_URL` | Base URL of the mock gateway, for the one card tokenisation call the browser makes directly. | `http://localhost:3003` |
+| `VITE_GATEWAY_BASE_URL` | Base URL of the mock gateway, for the one card tokenisation call. Empty by default: the call goes to the same origin as the app and the Vite server proxies it through to the gateway, so there is no CORS to configure. | empty |
 
 ### Web app build note
 
@@ -335,9 +335,22 @@ npm run dev --workspace apps/web
 Vite serves the app on `http://localhost:5173` and hot-reloads on save. The app
 calls only the aggregator, using `VITE_API_BASE_URL`
 (`http://localhost:3000/api/v1`). The aggregator's `CORS_ALLOWED_ORIGINS` is
-set to `http://localhost:5173` so the browser accepts the responses, and the
-mock gateway's is set to the same, because the card tokenisation call is the
-one request the browser makes that does not go through the aggregator.
+set to `http://localhost:5173,http://localhost:4173` so the browser accepts
+the responses, and the mock gateway's is set to the same, because the card
+tokenisation call is the one request the browser makes that does not go
+through the aggregator.
+
+`:5173` is the dev server and `:4173` is the preview server, which serves
+the built app:
+
+```bash
+npm run build --workspace apps/web
+npm run preview --workspace apps/web
+```
+
+Both origins have to be on the list, because the browser sends the origin it
+was served from. If the browser console shows a CORS error, that origin is
+not on the list.
 
 ## Verifying the stack
 

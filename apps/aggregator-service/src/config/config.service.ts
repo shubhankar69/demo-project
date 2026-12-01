@@ -100,9 +100,17 @@ export function resilienceFor(
  * `CORS_ALLOWED_ORIGINS` is the name the security document uses. The
  * frontend document calls it `CORS_ORIGIN`, so a single origin may be given
  * either way.
+ *
+ * Both web-app origins are allowed by default: `:5173` is the Vite dev
+ * server and `:4173` is the Vite preview server, which serves the built
+ * app. A browser on an origin that is not on the list is blocked, and the
+ * symptom is a CORS error in the browser console.
  */
 function readOrigins(env: NodeJS.ProcessEnv): string[] {
-  const raw = env.CORS_ALLOWED_ORIGINS ?? env.CORS_ORIGIN ?? 'http://localhost:5173';
+  const raw =
+    env.CORS_ALLOWED_ORIGINS ??
+    env.CORS_ORIGIN ??
+    'http://localhost:5173,http://localhost:4173';
 
   return raw
     .split(',')

@@ -28,7 +28,7 @@ services:
       PORT: "3003"
       # The browser calls the gateway directly for the one card tokenisation
       # call, so it needs to allow the web origin itself.
-      CORS_ALLOWED_ORIGINS: "http://localhost:5173"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:4173"
     ports:
       - "3003:3003"
 

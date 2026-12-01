@@ -20,9 +20,9 @@ Last updated: 2026-12-01.
 
 | | |
 |---|---|
-| TypeScript written | 8,344 lines, excluding the generated Prisma clients and the test code |
-| Source files | 132 across five packages, three services and the web app |
-| Automated tests | 236 — 150 unit and component, 86 end-to-end |
+| TypeScript written | 8,479 lines, excluding the generated Prisma clients and the test code |
+| Source files | 134 across five packages, three services and the web app |
+| Automated tests | 245 — 150 unit and component, 86 integration, 9 browser end-to-end |
 | Smoke checks | 39, against the running services |
 | Open TODOs or stubs in the code | None |
 
@@ -304,7 +304,6 @@ These are written down in detail in `docs/` and are not in the code.
 
 | Piece | Where the design is |
 |---|---|
-| The Playwright end-to-end suite for the browser | [09 - Testing strategy](09-testing-strategy.md) §5 |
 | A rate limiter and a circuit breaker shared across aggregator instances | [05 - Security](05-security.md), [10 - Project plan](10-project-plan.md) |
 | A queue in front of the payment service | [ADR-0002](adr/0002-synchronous-http-over-async.md) |
 | The production go-live work | [10 - Project plan](10-project-plan.md) |
@@ -345,10 +344,10 @@ These are written down in detail in `docs/` and are not in the code.
   service accepts any non-empty string, but the public contract says a
   UUIDv4 and the aggregator enforces it. A client that invents its own key
   format is refused with `400`.
-- **The Playwright end-to-end suite is not written.** The web app's own
-  suite drives the journeys through Testing Library, which proves the
-  behaviour but not the browser: CORS, focus order and the refresh
-  coordinator under real concurrency are not covered.
+- **The browser suite covers the journeys, not the matrix.** It runs in
+  Chromium, against a stack that is already up. The testing strategy names a
+  matrix over Chromium, Firefox, WebKit and Edge, and a Safari check on a
+  real device, before launch.
 - **The mock gateway now allows the browser origin.** It gained CORS
   support, because the tokenisation call is the one request the browser
   makes that does not go through the aggregator. The allowed origins are

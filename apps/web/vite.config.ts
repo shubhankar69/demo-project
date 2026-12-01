@@ -43,6 +43,14 @@ export default defineConfig({
     },
   },
 
+  // The preview server serves the built app. It runs on 4173 rather than
+  // 5173 so it can run alongside the dev server, which means the aggregator
+  // and the mock gateway have to allow both origins.
+  preview: {
+    port: 4173,
+    strictPort: true,
+  },
+
   test: {
     environment: 'jsdom',
     globals: true,
