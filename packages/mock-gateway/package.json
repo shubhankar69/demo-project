@@ -1,0 +1,17 @@
+{
+  "name": "@demo/mock-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Stripe-shaped test double for the card gateway",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "ts-node src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}

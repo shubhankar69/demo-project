@@ -1,0 +1,66 @@
+// The payment service's schema.
+//
+// It lives in `payment_db`, which belongs to this service alone. The
+// identity service and the aggregator have no connection to it.
+//
+// The names here are the names in the database: the snake_case column names
+// are the real ones, and the camelCase fields are the TypeScript names.
+
+generator client {
+  provider = "prisma-client-js"
+  // Each service generates its own client into its own folder, so the two
+  // schemas in this repository never overwrite one another.
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A payment attempt.
+///
+/// The unique constraint on (userId, idempotencyKey) is the enforcement point
+/// for duplicate protection. It is the database, not the application, that
+/// stops a second charge.
+model Transaction {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  idempotencyKey     String   @map("idempotency_key") @db.VarChar(128)
+  requestFingerprint String   @map("request_fingerprint") @db.VarChar(64)
+  amountCents        BigInt   @map("amount_cents")
+  currency           String   @db.Char(3)
+  status             String   @db.VarChar(16)
+  cardBrand          String?  @map("card_brand") @db.VarChar(24)
+  cardLast4          String?  @map("card_last4") @db.VarChar(4)
+  gateway            String   @default("mock-stripe") @db.VarChar(32)
+  gatewayRef         String?  @map("gateway_ref") @db.VarChar(64)
+  failureCode        String?  @map("failure_code") @db.VarChar(48)
+  failureMessage     String?  @map("failure_message")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  events TransactionEvent[]
+
+  @@unique([userId, idempotencyKey], map: "transactions_user_id_idempotency_key_key")
+  @@index([userId, createdAt(sort: Desc)], map: "transactions_user_id_created_at_idx")
+  @@map("transactions")
+}
+
+/// An entry in a transaction's trail.
+///
+/// Append-only: rows are inserted and never updated or deleted by the
+/// application. The only way a row leaves is the cascade from its parent
+/// transaction.
+model TransactionEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @map("transaction_id") @db.Uuid
+  eventType     String   @map("event_type") @db.VarChar(32)
+  payload       Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId, createdAt], map: "transaction_events_transaction_id_created_at_idx")
+  @@map("transaction_events")
+}

@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: primerica-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: primerica
+      POSTGRES_PASSWORD: primerica
+      POSTGRES_DB: primerica
+    ports:
+      - "5432:5432"
+    volumes:
+      - primerica-pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U primerica -d identity_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mock-gateway:
+    build:
+      context: ../packages/mock-gateway
+      dockerfile: Dockerfile
+    container_name: primerica-mock-gateway
+    restart: unless-stopped
+    environment:
+      PORT: "3003"
+      # The browser calls the gateway directly for the one card tokenisation
+      # call, so it needs to allow the web origin itself.
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173"
+    ports:
+      - "3003:3003"
+
+volumes:
+  primerica-pgdata:

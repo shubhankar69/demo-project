@@ -1,0 +1,38 @@
+{
+  "name": "primerica-demo-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Payment aggregator microservices demo — aggregator, identity and payment services",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run build --workspace @demo/contracts && npm run build --workspace @demo/platform && npm run prisma:generate --workspaces --if-present",
+    "build": "npm run build --workspace @demo/contracts && npm run build --workspace @demo/platform && npm run prisma:generate --workspaces --if-present && npm run build --workspaces --if-present",
+    "build:contracts": "npm run build --workspace @demo/contracts",
+    "prisma:generate": "npm run prisma:generate --workspaces --if-present",
+    "prisma:migrate": "npm run prisma:deploy --workspaces --if-present",
+    "prisma:deploy": "npm run prisma:deploy --workspaces --if-present",
+    "start:identity": "npm run start:dev --workspace @demo/identity-service",
+    "start:payment": "npm run start:dev --workspace @demo/payment-service",
+    "start:aggregator": "npm run start:dev --workspace @demo/aggregator-service",
+    "start:web": "npm run dev --workspace @demo/web",
+    "seed": "npm run seed --workspace @demo/identity-service && npm run seed --workspace @demo/payment-service",
+    "seed:identity": "npm run seed --workspace @demo/identity-service",
+    "seed:payments": "npm run seed --workspace @demo/payment-service",
+    "seed:reset": "npm run seed --workspace @demo/payment-service -- --reset",
+    "test:unit": "npm test --workspaces --if-present",
+    "test:integration": "npm run test:e2e --workspaces --if-present",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "db:reset": "docker compose -f infra/docker-compose.yml down -v && docker compose -f infra/docker-compose.yml up -d postgres",
+    "build:platform": "npm run build --workspace @demo/platform"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

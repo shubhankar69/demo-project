@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture — Payment Aggregator Microservices</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .sv-box   { fill:#fff; stroke:#CBD5E1; stroke-width:1.2; }
+  .sv-title { font:650 15px "Segoe UI",sans-serif; fill:#0B1220; }
+  .sv-sub   { font:400 11px "Segoe UI",sans-serif; fill:#64748B; }
+  .sv-bul   { font:400 11px "Segoe UI",sans-serif; fill:#475569; }
+  .sv-bound { fill:none; stroke:#CBD5E1; stroke-width:1.1; stroke-dasharray:6 5; }
+  .sv-boundl{ font:650 9.5px "Segoe UI",sans-serif; fill:#94A3B8; letter-spacing:1.2px; }
+  .sv-line  { stroke:#64748B; stroke-width:1.4; fill:none; }
+  .sv-dash  { stroke:#94A3B8; stroke-width:1.3; fill:none; stroke-dasharray:5 4; }
+  .sv-badge { fill:#0B1220; }
+  .sv-bt    { font:700 10px "Segoe UI",sans-serif; fill:#fff; }
+  .sv-cyl   { fill:#fff; stroke:#0891B2; stroke-width:1.3; }
+  .sv-cylt  { font:650 11.5px "Segoe UI",sans-serif; fill:#0E7490; }
+  .sv-cyls  { font:400 9.5px "Segoe UI",sans-serif; fill:#64748B; }
+  .sv-arrow { fill:#64748B; }
+  .sv-dasharrow { fill:#94A3B8; }
+  @media print { .page { margin:0; } body { background:#fff; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 — COVER ============================ -->
+<section class="page cover">
+  <div class="cover-inner">
+    <div class="cover-mark"><span class="dot"></span> Client Demo · Technical Walkthrough</div>
+
+    <h1 class="cover-title">Payment Aggregator<br>Microservices</h1>
+    <div class="cover-rule"></div>
+    <p class="cover-sub">Architecture, workflow and a plain-English guide to how the platform fits together — the three services, the data they keep, and the safety rails that stop a customer being charged twice.</p>
+
+    <svg class="cover-art" viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#60A5FA" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#A78BFA" stop-opacity=".5"/>
+        </linearGradient>
+      </defs>
+      <g stroke="url(#cg)" stroke-width="1.1" fill="none" opacity=".55">
+        <path d="M60 300 L200 220 L340 260"/>
+        <path d="M60 300 L140 120 L300 90"/>
+        <path d="M200 220 L300 90"/>
+        <path d="M340 260 L300 90"/>
+        <path d="M140 120 L260 160 L340 260"/>
+        <path d="M140 120 L200 220"/>
+      </g>
+      <g fill="#93C5FD">
+        <circle cx="60"  cy="300" r="7"/><circle cx="200" cy="220" r="7"/>
+        <circle cx="340" cy="260" r="7"/><circle cx="140" cy="120" r="7"/>
+        <circle cx="300" cy="90"  r="7"/><circle cx="260" cy="160" r="5"/>
+      </g>
+      <circle cx="200" cy="220" r="16" fill="none" stroke="#60A5FA" stroke-width="1.4" opacity=".8"/>
+    </svg>
+
+    <div class="cover-meta">
+      <div>Document<b>01 — Architecture</b></div>
+      <div>Audience<b>Client &amp; technical stakeholders</b></div>
+      <div>Version<b>v1.0 · draft for review</b></div>
+      <div>Prepared for<b>Primerica</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PAGE 2 — SYSTEM CONTEXT ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">01 · Architecture</span></div>
+
+  <h2>How the platform is put together</h2>
+  <p class="lead" style="margin-bottom:5mm">Three small programs do the work, each with one clear job. The customer only ever talks to one of them — the <b>Aggregator</b> — and the Aggregator speaks to the other two on the customer's behalf.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 538" role="img" aria-label="System context diagram">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="arD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+
+      <!-- boundaries -->
+      <rect class="sv-bound" x="124" y="198" width="406" height="178" rx="14"/>
+      <text class="sv-boundl" x="134" y="213">CLIENT-FACING</text>
+      <rect class="sv-bound" x="540" y="86" width="170" height="300" rx="14"/>
+      <text class="sv-boundl" x="550" y="101">INTERNAL ONLY</text>
+
+      <!-- customer -->
+      <g>
+        <circle cx="72" cy="262" r="15" fill="none" stroke="#475569" stroke-width="2"/>
+        <path d="M47 305 v-9 a25 23 0 0 1 50 0 v9" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+        <text class="sv-title" x="72" y="330" text-anchor="middle" style="font-size:13px">Customer</text>
+        <text class="sv-sub"   x="72" y="345" text-anchor="middle">in the browser</text>
+      </g>
+
+      <!-- web app -->
+      <g>
+        <rect class="sv-box" x="140" y="235" width="145" height="98" rx="10"/>
+        <rect x="140" y="235" width="145" height="26" rx="10" fill="#475569"/>
+        <rect x="140" y="251" width="145" height="10" fill="#475569"/>
+        <text class="sv-title" x="152" y="253" style="font-size:13px;fill:#fff">Payment Demo App</text>
+        <text class="sv-sub"   x="152" y="276">React + Vite</text>
+        <text class="sv-bul"   x="152" y="297">• Sign in screen</text>
+        <text class="sv-bul"   x="152" y="313">• Pay &amp; view history</text>
+      </g>
+
+      <!-- aggregator -->
+      <g>
+        <rect class="sv-box" x="330" y="215" width="185" height="142" rx="10"/>
+        <rect x="330" y="215" width="185" height="28" rx="10" fill="#2563EB"/>
+        <rect x="330" y="231" width="185" height="12" fill="#2563EB"/>
+        <text class="sv-title" x="342" y="235" style="font-size:14px;fill:#fff">Aggregator Service</text>
+        <text class="sv-sub"   x="342" y="262">NestJS · port 3000</text>
+        <text class="sv-bul"   x="342" y="285">• The only public door</text>
+        <text class="sv-bul"   x="342" y="301">• Asks identity who you are</text>
+        <text class="sv-bul"   x="342" y="317">• Asks payment to charge</text>
+        <text class="sv-bul"   x="342" y="333">• Returns one tidy answer</text>
+        <text class="sv-sub"   x="342" y="350" style="font-size:10px">Holds no data of its own</text>
+      </g>
+
+      <!-- identity -->
+      <g>
+        <rect class="sv-box" x="555" y="108" width="135" height="100" rx="10"/>
+        <rect x="555" y="108" width="135" height="26" rx="10" fill="#7C3AED"/>
+        <rect x="555" y="124" width="135" height="10" fill="#7C3AED"/>
+        <text class="sv-title" x="565" y="127" style="font-size:13px;fill:#fff">Identity</text>
+        <text class="sv-sub"   x="565" y="150">Service · :3001</text>
+        <text class="sv-bul"   x="565" y="171">• Checks the token</text>
+        <text class="sv-bul"   x="565" y="187">• Loads the customer</text>
+      </g>
+
+      <!-- payment -->
+      <g>
+        <rect class="sv-box" x="555" y="268" width="135" height="100" rx="10"/>
+        <rect x="555" y="268" width="135" height="26" rx="10" fill="#059669"/>
+        <rect x="555" y="284" width="135" height="10" fill="#059669"/>
+        <text class="sv-title" x="565" y="287" style="font-size:13px;fill:#fff">Payment</text>
+        <text class="sv-sub"   x="565" y="310">Service · :3002</text>
+        <text class="sv-bul"   x="565" y="331">• Charges the card</text>
+        <text class="sv-bul"   x="565" y="347">• Keeps the history</text>
+      </g>
+
+      <!-- mock gateway -->
+      <g>
+        <rect class="sv-box" x="555" y="428" width="135" height="95" rx="10"/>
+        <rect x="555" y="428" width="135" height="26" rx="10" fill="#D97706"/>
+        <rect x="555" y="444" width="135" height="10" fill="#D97706"/>
+        <text class="sv-title" x="565" y="447" style="font-size:13px;fill:#fff">Mock Stripe</text>
+        <text class="sv-sub"   x="565" y="470">External gateway</text>
+        <text class="sv-bul"   x="565" y="491">• Mimics the real API</text>
+        <text class="sv-bul"   x="565" y="507">• Test cards</text>
+      </g>
+
+      <!-- databases -->
+      <g>
+        <path class="sv-cyl" d="M713 128 a52 11 0 0 1 104 0 v54 a52 11 0 0 1 -104 0 z"/>
+        <ellipse class="sv-cyl" cx="765" cy="128" rx="52" ry="11"/>
+        <text class="sv-cylt" x="765" y="160" text-anchor="middle">identity_db</text>
+        <text class="sv-cyls" x="765" y="176" text-anchor="middle">customers</text>
+      </g>
+      <g>
+        <path class="sv-cyl" d="M713 288 a52 11 0 0 1 104 0 v54 a52 11 0 0 1 -104 0 z"/>
+        <ellipse class="sv-cyl" cx="765" cy="288" rx="52" ry="11"/>
+        <text class="sv-cylt" x="765" y="320" text-anchor="middle">payment_db</text>
+        <text class="sv-cyls" x="765" y="336" text-anchor="middle">transactions</text>
+      </g>
+
+      <!-- arrows -->
+      <line class="sv-line" x1="112" y1="283" x2="136" y2="283" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="124" cy="258" r="9"/><text class="sv-bt" x="124" y="262" text-anchor="middle">1</text>
+
+      <line class="sv-line" x1="285" y1="283" x2="326" y2="283" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="307" cy="258" r="9"/><text class="sv-bt" x="307" y="262" text-anchor="middle">2</text>
+
+      <path class="sv-line" d="M515 248 H536 V152 H551" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="551" cy="205" r="9"/><text class="sv-bt" x="551" y="209" text-anchor="middle">3</text>
+
+      <line class="sv-line" x1="515" y1="300" x2="551" y2="300" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="533" cy="276" r="9"/><text class="sv-bt" x="533" y="280" text-anchor="middle">4</text>
+
+      <line class="sv-line" x1="690" y1="155" x2="709" y2="155" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="700" cy="131" r="9"/><text class="sv-bt" x="700" y="135" text-anchor="middle">5</text>
+
+      <line class="sv-line" x1="690" y1="300" x2="709" y2="300" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="700" cy="276" r="9"/><text class="sv-bt" x="700" y="280" text-anchor="middle">6</text>
+
+      <line class="sv-line" x1="622" y1="368" x2="622" y2="424" marker-end="url(#ar)"/>
+      <circle class="sv-badge" cx="648" cy="396" r="9"/><text class="sv-bt" x="648" y="400" text-anchor="middle">7</text>
+
+      <line class="sv-dash" x1="330" y1="322" x2="289" y2="322" marker-end="url(#arD)"/>
+      <circle class="sv-badge" cx="309" cy="348" r="9"/><text class="sv-bt" x="309" y="352" text-anchor="middle">8</text>
+
+      <!-- service labels -->
+    </svg>
+
+    <div class="figure-cap"><b>Figure 1 — System context.</b> The browser talks only to the Aggregator. Identity and Payment sit on the internal network and are never exposed to the browser.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h4 class="mb-4">Reading the diagram</h4>
+  <div class="grid g2 steps" style="gap:4mm 6mm">
+    <div class="step"><span class="n"></span><p><b>1–2</b> The customer signs in. The app receives a signed session token and attaches it to every call.</p></div>
+    <div class="step"><span class="n"></span><p><b>3</b> The Aggregator shows the token to Identity, which confirms it is genuine and loads the customer record.</p></div>
+    <div class="step"><span class="n"></span><p><b>4</b> The Aggregator asks Payment to make the charge and fetch the transaction history.</p></div>
+    <div class="step"><span class="n"></span><p><b>5–6</b> Identity and Payment each own their own database. Neither service reads the other's data.</p></div>
+    <div class="step"><span class="n"></span><p><b>7</b> Payment calls the card gateway. In this demo the gateway is mocked, so no real card is touched.</p></div>
+    <div class="step"><span class="n"></span><p><b>8</b> Everything is gathered and returned to the browser as a single response.</p></div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">2</span></div>
+</section>
+
+<!-- ============================ PAGE 3 — WHO DOES WHAT ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">01 · Architecture</span></div>
+
+  <h2>Who does what</h2>
+  <p class="lead" style="margin-bottom:6mm">Each service has one job and one owner. If a job is not on a service's list, that service does not do it — which is what keeps a three-service demo simple and easy to reason about.</p>
+
+  <div class="grid g2" style="gap:5mm">
+    <div class="card svc-web">
+      <div class="card-kicker k-web"><span class="swatch" style="background:#475569"></span> Browser · React + Vite</div>
+      <div class="card-title">The Payment Demo App</div>
+      <p class="small">The screen the customer actually sees: sign in, make a payment, browse the transaction history. It holds the session token, adds it to every request, and generates a one-time key with each payment attempt.</p>
+      <div class="divider" style="margin:3.5mm 0"></div>
+      <div class="small muted"><b class="strong">Not its job:</b> deciding who the customer is, checking a card, or deciding whether a payment is a duplicate.</div>
+    </div>
+
+    <div class="card svc-aggregator">
+      <div class="card-kicker k-aggregator"><span class="swatch" style="background:#2563EB"></span> Microservice 1 · NestJS</div>
+      <div class="card-title">Aggregator Service</div>
+      <p class="small">The public face of the system. It receives the customer's request, hands the token to Identity, passes the confirmed customer on to Payment, gathers the answers and returns one combined response.</p>
+      <div class="divider" style="margin:3.5mm 0"></div>
+      <div class="small muted"><b class="strong">Not its job:</b> storing data of its own, holding card details, or making authorisation decisions. It keeps nothing, so it can be restarted at any moment without losing a thing.</div>
+    </div>
+
+    <div class="card svc-identity">
+      <div class="card-kicker k-identity"><span class="swatch" style="background:#7C3AED"></span> Microservice 2 · NestJS</div>
+      <div class="card-title">Identity Service</div>
+      <p class="small">The authority on customers. It checks that the session token is genuine, has not expired, and belongs to an active customer. It then returns who the customer is and what they are allowed to do.</p>
+      <div class="divider" style="margin:3.5mm 0"></div>
+      <div class="small muted"><b class="strong">Not its job:</b> taking payments, or knowing anything about cards, charges or transactions. It owns the customer records and nothing else.</div>
+    </div>
+
+    <div class="card svc-payment">
+      <div class="card-kicker k-payment"><span class="swatch" style="background:#059669"></span> Microservice 3 · NestJS</div>
+      <div class="card-title">Payment Service</div>
+      <p class="small">The money service. It checks that this payment is not a repeat of one already made, asks the card gateway to take the money, records the outcome, and hands back the transaction and its history.</p>
+      <div class="divider" style="margin:3.5mm 0"></div>
+      <div class="small muted"><b class="strong">Not its job:</b> logging customers in, or trusting a customer identity it was not told by the Aggregator. It owns transactions and their audit trail.</div>
+    </div>
+  </div>
+
+  <div class="callout mt-6">
+    <div class="callout-title">Why an Aggregator at all?</div>
+    <p class="small">Without one, the browser would have to know three addresses, hold three different kinds of secret, and stitch three responses together itself. The Aggregator gives the customer <b>one</b> door to knock on, and gives the team a single place where the customer's journey can be logged, timed and protected.</p>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">3</span></div>
+</section>
+
+<!-- ============================ PAGE 4 — DATA & TECHNOLOGY ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">01 · Architecture</span></div>
+
+  <h2>Data and technology</h2>
+  <p class="lead" style="margin-bottom:5mm">Two databases, two owners, no sharing. Everything the platform runs on is deliberately boring and familiar, so it can be run on a laptop or a standard company server with no surprises.</p>
+
+  <div class="grid g-45" style="gap:7mm;align-items:start">
+    <div>
+      <div class="figure">
+        <svg class="diagram" viewBox="0 0 380 330" role="img" aria-label="Data ownership diagram">
+          <g>
+            <path class="sv-cyl" d="M40 30 a70 14 0 0 1 140 0 v70 a70 14 0 0 1 -140 0 z"/>
+            <ellipse class="sv-cyl" cx="110" cy="30" rx="70" ry="14"/>
+            <text class="sv-cylt" x="110" y="70" text-anchor="middle">identity_db</text>
+            <text class="sv-cyls" x="110" y="88" text-anchor="middle">owned by Identity</text>
+          </g>
+          <g>
+            <path class="sv-cyl" d="M170 196 a70 14 0 0 1 140 0 v70 a70 14 0 0 1 -140 0 z"/>
+            <ellipse class="sv-cyl" cx="240" cy="196" rx="70" ry="14"/>
+            <text class="sv-cylt" x="240" y="236" text-anchor="middle">payment_db</text>
+            <text class="sv-cyls" x="240" y="254" text-anchor="middle">owned by Payment</text>
+          </g>
+          <g>
+            <rect x="35" y="130" width="150" height="46" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text class="sv-sub" x="110" y="150" text-anchor="middle">customers, roles,</text>
+            <text class="sv-sub" x="110" y="166" text-anchor="middle">refresh tokens</text>
+          </g>
+          <g>
+            <rect x="180" y="288" width="120" height="34" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text class="sv-sub" x="240" y="310" text-anchor="middle">transactions</text>
+          </g>
+          <path class="sv-line" d="M110 114 V126" marker-end="url(#ar)"/>
+          <path class="sv-line" d="M240 276 V284" marker-end="url(#ar)"/>
+        </svg>
+        <div class="figure-cap"><b>Figure 2 — Data ownership.</b> One Postgres container, two databases. The Aggregator stores nothing.</div>
+      </div>
+
+      <div class="callout good mt-6">
+        <div class="callout-title">One container, two databases</div>
+        <p class="small">The demo runs Postgres as a single container with two logical databases inside it. Ownership stays strict — Identity can only see <code class="mono">identity_db</code>, Payment can only see <code class="mono">payment_db</code> — but setup stays to one command. Splitting them onto separate servers later changes configuration, not code.</p>
+      </div>
+    </div>
+
+    <div>
+      <h4 style="margin-bottom:2.5mm">Technology choices</h4>
+      <table class="t compact">
+        <thead><tr><th style="width:30%">Layer</th><th style="width:26%">Choice</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">Backend</td><td>NestJS (TypeScript)</td><td>Structured modules, guards and validation built in</td></tr>
+          <tr><td class="strong">Database</td><td>PostgreSQL 16</td><td>Unique constraints — the backbone of duplicate protection</td></tr>
+          <tr><td class="strong">Frontend</td><td>React + Vite</td><td>Instant start-up, familiar to every web team</td></tr>
+          <tr><td class="strong">Authentication</td><td>JSON Web Token</td><td>Self-contained and signed; verifiable without a lookup</td></tr>
+          <tr><td class="strong">Service-to-service</td><td>The customer's token</td><td>Each service verifies it for itself</td></tr>
+          <tr><td class="strong">Card gateway</td><td>Mock Stripe API</td><td>Real integration code; no real money moves in the demo</td></tr>
+          <tr><td class="strong">Transport</td><td>JSON over HTTP</td><td>Simple, debuggable, easy to inspect in the browser</td></tr>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+  <div class="grid g3" style="gap:5mm;margin-top:6mm">
+    <div class="card tint">
+      <h4>What Identity stores</h4>
+      <p class="small muted">Customer details, the role each holds, and refresh tokens so a session can be ended early if a customer asks.</p>
+    </div>
+    <div class="card tint">
+      <h4>What Payment stores</h4>
+      <p class="small muted">Every transaction, the key proving it is not a duplicate, and an append-only trail of everything that happened to it.</p>
+    </div>
+    <div class="card tint">
+      <h4>What nobody stores</h4>
+      <p class="small muted">Full card numbers. Card details go straight to the gateway and are never written down — the fewer places a card number can sit, the fewer places it can leak from.</p>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">4</span></div>
+</section>
+
+<!-- ============================ PAGE 5 — DESIGN DECISIONS ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">01 · Architecture</span></div>
+
+  <h2>The decisions that shaped the design</h2>
+  <p class="lead" style="margin-bottom:6mm">Five choices did most of the work. Each one trades a little speed or simplicity now for a lot of safety later.</p>
+
+  <div class="stack" style="gap:3.5mm">
+    <div class="card" style="padding:4.5mm 5.5mm">
+      <div class="grid" style="grid-template-columns:42mm 1fr;gap:6mm;align-items:start">
+        <div>
+          <div class="card-kicker k-aggregator" style="margin-bottom:1.5mm"><span class="swatch" style="background:#2563EB"></span> Decision 1</div>
+          <div class="card-title" style="font-size:10.5pt">One public door, three services behind it</div>
+        </div>
+        <div>
+          <p class="small" style="margin-bottom:1.5mm">The Aggregator pattern is applied to the request, not to the data. The browser learns one address and one token format; the internal services can be renamed, split or replaced without the customer noticing.</p>
+          <p class="small"><b class="strong">Why it matters:</b> a smaller attack surface, one place to apply rate limits and logging, and no chance of the customer discovering internal addresses.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:4.5mm 5.5mm">
+      <div class="grid" style="grid-template-columns:42mm 1fr;gap:6mm;align-items:start">
+        <div>
+          <div class="card-kicker k-aggregator" style="margin-bottom:1.5mm"><span class="swatch" style="background:#2563EB"></span> Decision 2</div>
+          <div class="card-title" style="font-size:10.5pt">The Aggregator keeps nothing</div>
+        </div>
+        <div>
+          <p class="small" style="margin-bottom:1.5mm">No database, no session store, no cached copy of customer records. Every request is served fresh from the service that owns the data, so a restart loses nothing and there is no stale copy to reconcile.</p>
+          <p class="small"><b class="strong">Why it matters:</b> it scales horizontally behind a load balancer without sticky sessions, and removes a whole class of "the two systems disagree" bugs.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:4.5mm 5.5mm">
+      <div class="grid" style="grid-template-columns:42mm 1fr;gap:6mm;align-items:start">
+        <div>
+          <div class="card-kicker k-identity" style="margin-bottom:1.5mm"><span class="swatch" style="background:#7C3AED"></span> Decision 3</div>
+          <div class="card-title" style="font-size:10.5pt">Identity is the gate; payment runs alongside</div>
+        </div>
+        <div>
+          <p class="small" style="margin-bottom:1.5mm">The token check happens first and is not negotiable — if Identity says no, no charge is attempted. Once the customer is confirmed, the charge and the history are fetched at the same time rather than one after the other.</p>
+          <p class="small"><b class="strong">Why it matters:</b> security without sacrificing speed. The customer is confirmed before any money moves, and the screen fills in the time of the slowest service, not the sum of both.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:4.5mm 5.5mm">
+      <div class="grid" style="grid-template-columns:42mm 1fr;gap:6mm;align-items:start">
+        <div>
+          <div class="card-kicker k-payment" style="margin-bottom:1.5mm"><span class="swatch" style="background:#059669"></span> Decision 4</div>
+          <div class="card-title" style="font-size:10.5pt">Duplicate protection is enforced in the database</div>
+        </div>
+        <div>
+          <p class="small" style="margin-bottom:1.5mm">Every payment carries a one-time key created when the customer pressed the button, and the database guarantees that key can only ever be used once. If it arrives again, the stored result is replayed instead of a second charge being made.</p>
+          <p class="small"><b class="strong">Why it matters:</b> it holds even when the browser retries, the network drops, or two requests race each other — the database is the final authority, not the application's good intentions.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:4.5mm 5.5mm">
+      <div class="grid" style="grid-template-columns:42mm 1fr;gap:6mm;align-items:start">
+        <div>
+          <div class="card-kicker k-gateway" style="margin-bottom:1.5mm"><span class="swatch" style="background:#D97706"></span> Decision 5</div>
+          <div class="card-title" style="font-size:10.5pt">The card gateway is mocked, but the code is real</div>
+        </div>
+        <div>
+          <p class="small" style="margin-bottom:1.5mm">The Payment service calls a small local service that behaves like Stripe — same endpoints, same test cards, same failure modes. Switching to the live Stripe API is a configuration change, not a rewrite.</p>
+          <p class="small"><b class="strong">Why it matters:</b> a live demo that cannot accidentally charge a real card, with the integration work already written and reviewed before it ever sees production traffic.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">5</span></div>
+</section>
+
+<!-- ============================ PAGE 6 — RESILIENCE ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">01 · Architecture</span></div>
+
+  <h2>When something goes wrong</h2>
+  <p class="lead" style="margin-bottom:6mm">Real systems fail in ordinary ways — a service is slow, the network hiccups, the customer double-taps the button. The design assumes this and gives each failure a defined, boring outcome.</p>
+
+  <div class="grid g2" style="gap:5mm">
+    <div class="card svc-identity">
+      <div class="card-kicker k-identity"><span class="swatch" style="background:#7C3AED"></span> Identity is unavailable</div>
+      <p class="small">The request stops at the gate. <b>No charge is attempted.</b> The customer is asked to sign in again. This is the most important failure in the system, because it is the one that stops an unverified customer from moving money.</p>
+    </div>
+    <div class="card svc-payment">
+      <div class="card-kicker k-payment"><span class="swatch" style="background:#059669"></span> Payment is slow</div>
+      <p class="small">The gateway call has a short timeout and a limited number of automatic retries with a growing gap between them, so a hanging gateway cannot hold the customer waiting indefinitely. After the last attempt the payment is recorded as failed.</p>
+    </div>
+    <div class="card svc-gateway">
+      <div class="card-kicker k-gateway"><span class="swatch" style="background:#D97706"></span> The card is declined</div>
+      <p class="small">A decline is a normal answer, not an error. The transaction is saved with its reason and shown to the customer in plain language, so they can try another card.</p>
+    </div>
+    <div class="card svc-aggregator">
+      <div class="card-kicker k-aggregator"><span class="swatch" style="background:#2563EB"></span> The customer double-taps</div>
+      <p class="small">The second press carries the same one-time key. The database recognises it and returns the original result instead of charging again. The customer sees their receipt twice, but is only charged once.</p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid g-58" style="gap:7mm">
+    <div>
+      <h3>What the customer sees</h3>
+      <table class="t compact">
+        <thead><tr><th style="width:38%">Situation</th><th style="width:16%">Reply</th><th>What it says</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">All good</td><td><span class="pill green">200</span></td><td>Payment confirmed, receipt and history shown</td></tr>
+          <tr><td class="strong">Card declined</td><td><span class="pill amber">402</span></td><td>"That card was declined — please try another."</td></tr>
+          <tr><td class="strong">Not signed in</td><td><span class="pill violet">401</span></td><td>"Your session has expired — please sign in again."</td></tr>
+          <tr><td class="strong">Key reused with different details</td><td><span class="pill rose">409</span></td><td>"This payment key was already used for a different amount."</td></tr>
+          <tr><td class="strong">Payment service slow</td><td><span class="pill slate">504</span></td><td>"We could not reach the payment service. Please try again."</td></tr>
+          <tr><td class="strong">History unavailable, payment fine</td><td><span class="pill blue">200</span></td><td>Payment shown, history marked as temporarily unavailable</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h3>Built in from day one</h3>
+      <div class="stack" style="gap:3mm">
+        <div class="callout"><div class="callout-title">A request ID on every call</div><p class="small">One identifier follows the customer through all three services, so a single transaction can be traced end to end when something needs investigating.</p></div>
+        <div class="callout"><div class="callout-title">Health checks</div><p class="small">Each service reports whether it is ready to take work, so problems are spotted before a customer does.</p></div>
+        <div class="callout good"><div class="callout-title">An append-only trail</div><p class="small">Every status change on a transaction is written down and never edited, so the payment history can always explain what happened and when.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">6</span></div>
+</section>
+
+</body>
+</html>

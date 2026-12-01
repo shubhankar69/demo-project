@@ -1,0 +1,60 @@
+// The identity service's schema.
+//
+// It lives in `identity_db`, which belongs to this service alone. The
+// payment service and the aggregator have no connection to it.
+//
+// The names here are the names in the database: the snake_case column names
+// are the real ones, and the camelCase fields are the TypeScript names.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  // Each service generates its own client into its own folder, so the two
+  // schemas in this repository never overwrite one another.
+  output = "../src/generated/client"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext]
+}
+
+/// A customer of the platform.
+model User {
+  id           String  @id @default(uuid()) @db.Uuid
+  /// Case-insensitive. The citext extension does the work.
+  email        String  @unique @db.Citext
+  /// bcrypt digest. The plaintext password is never stored.
+  passwordHash String  @map("password_hash")
+  fullName     String  @map("full_name")
+  role         String
+  status       String  @default("active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  refreshTokens RefreshToken[]
+
+  @@index([role], map: "users_role_idx")
+  @@map("users")
+}
+
+/// An issued refresh token.
+///
+/// Only the SHA-256 digest of the token is stored, so a leaked database dump
+/// yields no usable tokens. `revokedAt` is set on rotation and on logout;
+/// while it is null the token is active.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "refresh_tokens_user_id_idx")
+  @@index([expiresAt], map: "refresh_tokens_expires_at_idx")
+  @@map("refresh_tokens")
+}

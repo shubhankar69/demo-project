@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workflow — Payment Aggregator Microservices</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .wf-box   { fill:#fff; stroke:#CBD5E1; stroke-width:1.2; }
+  .wf-panel { fill:#F8FAFC; stroke:#CBD5E1; stroke-width:1.2; }
+  .wf-t     { font:650 17px "Segoe UI",sans-serif; fill:#0B1220; }
+  .wf-tt    { font:650 13.5px "Segoe UI",sans-serif; fill:#0B1220; }
+  .wf-ts    { font:400 12px "Segoe UI",sans-serif; fill:#64748B; }
+  .wf-lbl   { font:400 13px "Segoe UI",sans-serif; fill:#475569; }
+  .wf-lblb  { font:650 13.5px "Segoe UI",sans-serif; fill:#0B1220; }
+  .wf-sm    { font:400 11.5px "Segoe UI",sans-serif; fill:#64748B; }
+  .wf-smb   { font:650 11.5px "Segoe UI",sans-serif; fill:#0B1220; }
+  .wf-life  { stroke:#94A3B8; stroke-width:1.2; stroke-dasharray:5 4; fill:none; }
+  .wf-line  { stroke:#64748B; stroke-width:1.4; fill:none; }
+  .wf-dash  { stroke:#94A3B8; stroke-width:1.3; fill:none; stroke-dasharray:5 4; }
+  .wf-badge { fill:#0B1220; }
+  .wf-bt    { font:700 10px "Segoe UI",sans-serif; fill:#fff; }
+  .wf-err   { stroke:#E11D48; stroke-width:1.5; fill:none; }
+  .wf-errt  { font:650 12px "Segoe UI",sans-serif; fill:#E11D48; }
+  .wf-white { font:700 13px "Segoe UI",sans-serif; fill:#fff; }
+  .wf-pillw { font:700 10.5px "Segoe UI",sans-serif; fill:#fff; }
+  @media print { .page { margin:0; } body { background:#fff; } }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 — COVER ============================ -->
+<section class="page cover">
+  <div class="cover-inner">
+    <div class="cover-mark"><span class="dot"></span> Client Demo · Technical Walkthrough</div>
+
+    <h1 class="cover-title">Workflow</h1>
+    <div class="cover-rule"></div>
+    <p class="cover-sub">Every step of the customer's journey — from pressing Sign in to seeing the receipt — including what happens when something goes wrong.</p>
+
+    <svg class="cover-art" viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <linearGradient id="cg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#60A5FA" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#A78BFA" stop-opacity=".5"/>
+        </linearGradient>
+      </defs>
+      <g stroke="url(#cg2)" stroke-width="1.1" fill="none" opacity=".55">
+        <path d="M60 300 L200 220 L340 260"/>
+        <path d="M60 300 L140 120 L300 90"/>
+        <path d="M200 220 L300 90"/>
+        <path d="M340 260 L300 90"/>
+        <path d="M140 120 L260 160 L340 260"/>
+        <path d="M140 120 L200 220"/>
+      </g>
+      <g fill="#93C5FD">
+        <circle cx="60"  cy="300" r="7"/><circle cx="200" cy="220" r="7"/>
+        <circle cx="340" cy="260" r="7"/><circle cx="140" cy="120" r="7"/>
+        <circle cx="300" cy="90"  r="7"/><circle cx="260" cy="160" r="5"/>
+      </g>
+      <circle cx="200" cy="220" r="16" fill="none" stroke="#60A5FA" stroke-width="1.4" opacity=".8"/>
+    </svg>
+
+    <div class="cover-meta">
+      <div>Document<b>02 — Workflow</b></div>
+      <div>Audience<b>Client &amp; technical stakeholders</b></div>
+      <div>Version<b>v1.0 · draft for review</b></div>
+      <div>Prepared for<b>Primerica</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PAGE 2 — AT A GLANCE ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>The journey at a glance</h2>
+  <p class="lead" style="margin-bottom:4mm">Here is the whole customer journey on one screen: the path everything follows when it goes well, and the three places where it can turn away from that path. Every page that follows takes one of these turns and opens it up.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 400" role="img" aria-label="Customer journey flowchart with three failure branches">
+      <defs>
+        <marker id="w1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+
+      <!-- spine -->
+      <g>
+        <rect class="wf-box" x="26"  y="48" width="140" height="64" rx="10"/>
+        <rect x="26"  y="48" width="140" height="24" rx="10" fill="#475569"/><rect x="26"  y="60" width="140" height="12" fill="#475569"/>
+        <text class="wf-white" x="96"  y="65" text-anchor="middle">Sign in</text>
+        <text class="wf-sm"   x="96"  y="88" text-anchor="middle">Web app :5173</text>
+        <text class="wf-sm"   x="96"  y="103" text-anchor="middle">customer types</text>
+        <text class="wf-sm"   x="96"  y="117" text-anchor="middle">their details</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="188" y="48" width="140" height="64" rx="10"/>
+        <rect x="188" y="48" width="140" height="24" rx="10" fill="#7C3AED"/><rect x="188" y="60" width="140" height="12" fill="#7C3AED"/>
+        <text class="wf-white" x="258" y="65" text-anchor="middle">Identity</text>
+        <text class="wf-sm"    x="258" y="88" text-anchor="middle">confirms who</text>
+        <text class="wf-sm"    x="258" y="103" text-anchor="middle">the customer is</text>
+        <text class="wf-sm"    x="258" y="117" text-anchor="middle">Identity :3001</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="350" y="48" width="140" height="64" rx="10"/>
+        <rect x="350" y="48" width="140" height="24" rx="10" fill="#059669"/><rect x="350" y="60" width="140" height="12" fill="#059669"/>
+        <text class="wf-white" x="420" y="65" text-anchor="middle">Payment</text>
+        <text class="wf-sm"    x="420" y="88" text-anchor="middle">charges the card</text>
+        <text class="wf-sm"    x="420" y="103" text-anchor="middle">and writes down</text>
+        <text class="wf-sm"    x="420" y="117" text-anchor="middle">what happened</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="512" y="48" width="140" height="64" rx="10"/>
+        <rect x="512" y="48" width="140" height="24" rx="10" fill="#2563EB"/><rect x="512" y="60" width="140" height="12" fill="#2563EB"/>
+        <text class="wf-white" x="582" y="65" text-anchor="middle">Receipt</text>
+        <text class="wf-sm"    x="582" y="88" text-anchor="middle">the customer sees</text>
+        <text class="wf-sm"    x="582" y="103" text-anchor="middle">the amount, the card</text>
+        <text class="wf-sm"    x="582" y="117" text-anchor="middle">and the reference</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="674" y="48" width="140" height="64" rx="10"/>
+        <rect x="674" y="48" width="140" height="24" rx="10" fill="#0891B2"/><rect x="674" y="60" width="140" height="12" fill="#0891B2"/>
+        <text class="wf-white" x="744" y="65" text-anchor="middle">History</text>
+        <text class="wf-sm"    x="744" y="88" text-anchor="middle">every earlier payment,</text>
+        <text class="wf-sm"    x="744" y="103" text-anchor="middle">newest first, kept</text>
+        <text class="wf-sm"    x="744" y="117" text-anchor="middle">by Payment :3002</text>
+      </g>
+
+      <!-- spine arrows -->
+      <line class="wf-line" x1="166" y1="80" x2="185" y2="80" marker-end="url(#w1)"/>
+      <line class="wf-line" x1="328" y1="80" x2="347" y2="80" marker-end="url(#w1)"/>
+      <line class="wf-line" x1="490" y1="80" x2="509" y2="80" marker-end="url(#w1)"/>
+      <line class="wf-line" x1="652" y1="80" x2="671" y2="80" marker-end="url(#w1)"/>
+
+      <!-- branch trunk -->
+      <text class="wf-lblb" x="420" y="150" text-anchor="middle">Three ways it can turn away from the happy path</text>
+      <path class="wf-line" d="M420 112 V166 H150" marker-end="url(#w1)"/>
+      <path class="wf-line" d="M420 166 H690" marker-end="url(#w1)"/>
+      <path class="wf-line" d="M420 166 V200" marker-end="url(#w1)"/>
+
+      <!-- diamonds -->
+      <g>
+        <polygon class="wf-box" points="150,200 235,240 150,280 65,240"/>
+        <text class="wf-tt" x="150" y="237" text-anchor="middle">Duplicate</text>
+        <text class="wf-tt" x="150" y="253" text-anchor="middle">submission?</text>
+      </g>
+      <g>
+        <polygon class="wf-box" points="420,200 505,240 420,280 335,240"/>
+        <text class="wf-tt" x="420" y="237" text-anchor="middle">Card</text>
+        <text class="wf-tt" x="420" y="253" text-anchor="middle">declined?</text>
+      </g>
+      <g>
+        <polygon class="wf-box" points="690,200 775,240 690,280 605,240"/>
+        <text class="wf-tt" x="690" y="237" text-anchor="middle">Payment</text>
+        <text class="wf-tt" x="690" y="253" text-anchor="middle">service slow?</text>
+      </g>
+
+      <!-- outcomes -->
+      <g>
+        <rect class="wf-panel" x="55" y="300" width="190" height="84" rx="10"/>
+        <text class="wf-lblb" x="150" y="322" text-anchor="middle">Original result replayed</text>
+        <text class="wf-sm" x="150" y="340" text-anchor="middle">Same key, same answer.</text>
+        <text class="wf-sm" x="150" y="354" text-anchor="middle">No second charge.</text>
+        <rect x="108" y="362" width="84" height="17" rx="8.5" fill="#059669"/>
+        <text class="wf-pillw" x="150" y="374" text-anchor="middle">200 · replay</text>
+      </g>
+      <g>
+        <rect class="wf-panel" x="325" y="300" width="190" height="84" rx="10"/>
+        <text class="wf-lblb" x="420" y="322" text-anchor="middle">Payment failed</text>
+        <text class="wf-sm" x="420" y="340" text-anchor="middle">Decline recorded,</text>
+        <text class="wf-sm" x="420" y="354" text-anchor="middle">nothing taken.</text>
+        <rect x="372" y="362" width="96" height="17" rx="8.5" fill="#D97706"/>
+        <text class="wf-pillw" x="420" y="374" text-anchor="middle">402 · declined</text>
+      </g>
+      <g>
+        <rect class="wf-panel" x="595" y="300" width="190" height="84" rx="10"/>
+        <text class="wf-lblb" x="690" y="322" text-anchor="middle">Nothing charged</text>
+        <text class="wf-sm" x="690" y="340" text-anchor="middle">Safe to retry with</text>
+        <text class="wf-sm" x="690" y="354" text-anchor="middle">the same key.</text>
+        <rect x="644" y="362" width="92" height="17" rx="8.5" fill="#475569"/>
+        <text class="wf-pillw" x="690" y="374" text-anchor="middle">504 · timeout</text>
+      </g>
+    </svg>
+    <div class="figure-cap"><b>Figure 1 — The customer journey.</b> The straight path at the top is what happens when nothing goes wrong. The three branches below are the only ways this journey can be interrupted.</div>
+  </div>
+
+  <div class="legend mt-4">
+    <span><i style="background:#475569"></i>Browser (web app)</span>
+    <span><i style="background:#7C3AED"></i>Identity service</span>
+    <span><i style="background:#059669"></i>Payment service</span>
+    <span><i style="background:#2563EB"></i>Aggregator service</span>
+    <span><i style="background:#0891B2"></i>Database</span>
+    <span><i style="background:#D97706"></i>Card gateway</span>
+  </div>
+
+  <div class="divider" style="margin:5mm 0 4mm"></div>
+
+  <table class="t compact">
+    <thead><tr><th style="width:23%">Stage</th><th style="width:47%">What happens</th><th style="width:30%">Who is responsible</th></tr></thead>
+    <tbody>
+      <tr><td class="strong">1 · Signing in</td><td>The customer enters their details; the app receives a signed session token.</td><td>Browser &amp; Identity</td></tr>
+      <tr><td class="strong">2 · Confirming who you are</td><td>The Aggregator asks Identity to check the token and load the customer record.</td><td>Identity</td></tr>
+      <tr><td class="strong">3 · Charge and history</td><td>The charge and the transaction history are requested at the same time, not one after the other.</td><td>Aggregator &amp; Payment</td></tr>
+      <tr><td class="strong">4 · Inside Payment</td><td>The duplicate check, the gateway call, and the writing-down of the result.</td><td>Payment &amp; gateway</td></tr>
+      <tr><td class="strong">5 · The same key twice</td><td>A repeated press replays the stored answer instead of taking a second payment.</td><td><span class="mono">payment_db</span></td></tr>
+      <tr><td class="strong">6 · When it goes wrong</td><td>Declines, duplicates and slow services each have one defined, boring outcome.</td><td>All three services</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">2</span></div>
+</section>
+
+<!-- ============================ PAGE 3 — SIGNING IN ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 1 — Signing in</h2>
+  <p class="lead" style="margin-bottom:4mm">Everything starts with the customer typing their email address and password into the demo app. The app sends those details to the Aggregator, and the Aggregator asks Identity whether they are good enough to be let in.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 380" role="img" aria-label="Sequence diagram: browser, aggregator, identity and identity database sign-in">
+      <defs>
+        <marker id="w2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w2d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+
+      <!-- actors -->
+      <g>
+        <rect class="wf-box" x="25" y="8" width="130" height="46" rx="8"/>
+        <rect x="25" y="8" width="130" height="22" rx="8" fill="#475569"/><rect x="25" y="19" width="130" height="11" fill="#475569"/>
+        <text class="wf-white" x="90" y="24" text-anchor="middle">Browser</text>
+        <text class="wf-sm" x="90" y="44" text-anchor="middle">web app :5173</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="235" y="8" width="130" height="46" rx="8"/>
+        <rect x="235" y="8" width="130" height="22" rx="8" fill="#2563EB"/><rect x="235" y="19" width="130" height="11" fill="#2563EB"/>
+        <text class="wf-white" x="300" y="24" text-anchor="middle">Aggregator</text>
+        <text class="wf-sm" x="300" y="44" text-anchor="middle">service :3000</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="445" y="8" width="130" height="46" rx="8"/>
+        <rect x="445" y="8" width="130" height="22" rx="8" fill="#7C3AED"/><rect x="445" y="19" width="130" height="11" fill="#7C3AED"/>
+        <text class="wf-white" x="510" y="24" text-anchor="middle">Identity</text>
+        <text class="wf-sm" x="510" y="44" text-anchor="middle">service :3001</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="655" y="8" width="130" height="46" rx="8"/>
+        <rect x="655" y="8" width="130" height="22" rx="8" fill="#0891B2"/><rect x="655" y="19" width="130" height="11" fill="#0891B2"/>
+        <text class="wf-white" x="720" y="24" text-anchor="middle">identity_db</text>
+        <text class="wf-sm" x="720" y="44" text-anchor="middle">Postgres :5432</text>
+      </g>
+
+      <!-- lifelines -->
+      <line class="wf-life" x1="90"  y1="58" x2="90"  y2="326"/>
+      <line class="wf-life" x1="300" y1="58" x2="300" y2="326"/>
+      <line class="wf-life" x1="510" y1="58" x2="510" y2="326"/>
+      <line class="wf-life" x1="720" y1="58" x2="720" y2="326"/>
+
+      <!-- 1 -->
+      <text class="wf-lbl" x="195" y="82" text-anchor="middle">Sign in — email and password</text>
+      <line class="wf-line" x1="90" y1="90" x2="295" y2="90" marker-end="url(#w2)"/>
+      <circle class="wf-badge" cx="279" cy="90" r="9"/><text class="wf-bt" x="279" y="94" text-anchor="middle">1</text>
+
+      <!-- 2 -->
+      <text class="wf-lbl" x="405" y="122" text-anchor="middle">Check these credentials</text>
+      <line class="wf-line" x1="300" y1="130" x2="505" y2="130" marker-end="url(#w2)"/>
+      <circle class="wf-badge" cx="489" cy="130" r="9"/><text class="wf-bt" x="489" y="134" text-anchor="middle">2</text>
+
+      <!-- 3 -->
+      <text class="wf-lbl" x="615" y="162" text-anchor="middle">Look up the customer record</text>
+      <line class="wf-line" x1="510" y1="170" x2="715" y2="170" marker-end="url(#w2)"/>
+      <circle class="wf-badge" cx="699" cy="170" r="9"/><text class="wf-bt" x="699" y="174" text-anchor="middle">3</text>
+
+      <!-- 4 -->
+      <text class="wf-lbl" x="615" y="202" text-anchor="middle">The customer row</text>
+      <line class="wf-dash" x1="720" y1="210" x2="515" y2="210" marker-end="url(#w2d)"/>
+      <circle class="wf-badge" cx="531" cy="210" r="9"/><text class="wf-bt" x="531" y="214" text-anchor="middle">4</text>
+
+      <!-- 5 -->
+      <text class="wf-lbl" x="405" y="242" text-anchor="middle">Session token and customer profile</text>
+      <line class="wf-dash" x1="510" y1="250" x2="305" y2="250" marker-end="url(#w2d)"/>
+      <circle class="wf-badge" cx="321" cy="250" r="9"/><text class="wf-bt" x="321" y="254" text-anchor="middle">5</text>
+
+      <!-- 6 -->
+      <text class="wf-lbl" x="195" y="282" text-anchor="middle">Signed in — the app keeps the token</text>
+      <line class="wf-dash" x1="300" y1="290" x2="95" y2="290" marker-end="url(#w2d)"/>
+      <circle class="wf-badge" cx="111" cy="290" r="9"/><text class="wf-bt" x="111" y="294" text-anchor="middle">6</text>
+
+      <!-- note -->
+      <rect class="wf-panel" x="25" y="304" width="760" height="42" rx="8"/>
+      <text class="wf-sm" x="40" y="322">The customer only ever speaks to the Aggregator. Identity and the customer database sit on the internal network,</text>
+      <text class="wf-sm" x="40" y="338">and neither is reachable from the browser.</text>
+    </svg>
+    <div class="figure-cap"><b>Figure 2 — Signing in.</b> Numbers show the order of the calls. Solid arrows are requests; dashed arrows are answers coming back.</div>
+  </div>
+
+  <div class="grid g2 mt-6" style="gap:6mm">
+    <div class="card svc-web" style="padding:4.5mm 5mm">
+      <div class="card-kicker k-web"><span class="swatch" style="background:#475569"></span> The customer's side</div>
+      <h3 style="font-size:11pt">What the customer sees</h3>
+      <ul class="small" style="margin:0;padding-left:4.5mm;line-height:1.5">
+        <li>An email box and a password box on a plain sign-in screen.</li>
+        <li>The app says <b>Signing in…</b> while the checks run.</li>
+        <li>On success the sign-in screen disappears and the payment screen appears, with the customer's name already filled in.</li>
+        <li>On failure the box shakes, the reason is shown in one sentence, and the customer can try again.</li>
+      </ul>
+    </div>
+    <div class="card svc-identity" style="padding:4.5mm 5mm">
+      <div class="card-kicker k-identity"><span class="swatch" style="background:#7C3AED"></span> The riskier side</div>
+      <h3 style="font-size:11pt">What could go wrong</h3>
+      <ul class="small" style="margin:0;padding-left:4.5mm;line-height:1.5">
+        <li><b>Wrong password.</b> Identity says no, and the customer gets <span class="pill violet">401</span> with a plain message. Nothing else is attempted.</li>
+        <li><b>Unknown email.</b> Treated exactly like a wrong password, so the system never reveals which customer accounts exist.</li>
+        <li><b>Identity is down or slow.</b> The Aggregator gives up after a short wait and returns <span class="pill violet">401</span> rather than hanging.</li>
+        <li><b>Expired token.</b> Later calls carry a token that has run out; Identity rejects it the same way.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">3</span></div>
+</section>
+
+<!-- ============================ PAGE 4 — THE GATE ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 2 — The Aggregator checks who you are</h2>
+  <p class="lead" style="margin-bottom:4mm">Before anything can be charged, the Aggregator proves the customer is real. It does not do this itself: it passes the session token to Identity and waits for the answer. This is the gate the whole journey depends on.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 400" role="img" aria-label="Sequence diagram of token verification with an explicit gate">
+      <defs>
+        <marker id="w3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w3d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+        <marker id="w3e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#E11D48"/>
+        </marker>
+      </defs>
+
+      <g>
+        <rect class="wf-box" x="25" y="8" width="130" height="46" rx="8"/>
+        <rect x="25" y="8" width="130" height="22" rx="8" fill="#475569"/><rect x="25" y="19" width="130" height="11" fill="#475569"/>
+        <text class="wf-white" x="90" y="24" text-anchor="middle">Browser</text>
+        <text class="wf-sm" x="90" y="44" text-anchor="middle">web app :5173</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="235" y="8" width="130" height="46" rx="8"/>
+        <rect x="235" y="8" width="130" height="22" rx="8" fill="#2563EB"/><rect x="235" y="19" width="130" height="11" fill="#2563EB"/>
+        <text class="wf-white" x="300" y="24" text-anchor="middle">Aggregator</text>
+        <text class="wf-sm" x="300" y="44" text-anchor="middle">service :3000</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="445" y="8" width="130" height="46" rx="8"/>
+        <rect x="445" y="8" width="130" height="22" rx="8" fill="#7C3AED"/><rect x="445" y="19" width="130" height="11" fill="#7C3AED"/>
+        <text class="wf-white" x="510" y="24" text-anchor="middle">Identity</text>
+        <text class="wf-sm" x="510" y="44" text-anchor="middle">service :3001</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="655" y="8" width="130" height="46" rx="8"/>
+        <rect x="655" y="8" width="130" height="22" rx="8" fill="#0891B2"/><rect x="655" y="19" width="130" height="11" fill="#0891B2"/>
+        <text class="wf-white" x="720" y="24" text-anchor="middle">identity_db</text>
+        <text class="wf-sm" x="720" y="44" text-anchor="middle">Postgres :5432</text>
+      </g>
+
+      <line class="wf-life" x1="90"  y1="58" x2="90"  y2="262"/>
+      <line class="wf-life" x1="300" y1="58" x2="300" y2="262"/>
+      <line class="wf-life" x1="510" y1="58" x2="510" y2="262"/>
+      <line class="wf-life" x1="720" y1="58" x2="720" y2="262"/>
+
+      <text class="wf-lbl" x="195" y="82" text-anchor="middle">Pay £50, here is my token</text>
+      <line class="wf-line" x1="90" y1="90" x2="295" y2="90" marker-end="url(#w3)"/>
+      <circle class="wf-badge" cx="279" cy="90" r="9"/><text class="wf-bt" x="279" y="94" text-anchor="middle">1</text>
+
+      <text class="wf-lbl" x="405" y="122" text-anchor="middle">Verify this token and load the customer</text>
+      <line class="wf-line" x1="300" y1="130" x2="505" y2="130" marker-end="url(#w3)"/>
+      <circle class="wf-badge" cx="489" cy="130" r="9"/><text class="wf-bt" x="489" y="134" text-anchor="middle">2</text>
+
+      <text class="wf-lbl" x="615" y="162" text-anchor="middle">Find the customer behind this token</text>
+      <line class="wf-line" x1="510" y1="170" x2="715" y2="170" marker-end="url(#w3)"/>
+      <circle class="wf-badge" cx="699" cy="170" r="9"/><text class="wf-bt" x="699" y="174" text-anchor="middle">3</text>
+
+      <text class="wf-lbl" x="615" y="202" text-anchor="middle">The customer row</text>
+      <line class="wf-dash" x1="720" y1="210" x2="515" y2="210" marker-end="url(#w3d)"/>
+      <circle class="wf-badge" cx="531" cy="210" r="9"/><text class="wf-bt" x="531" y="214" text-anchor="middle">4</text>
+
+      <text class="wf-lbl" x="405" y="242" text-anchor="middle">Confirmed — customer C-1042 is active</text>
+      <line class="wf-dash" x1="510" y1="250" x2="305" y2="250" marker-end="url(#w3d)"/>
+      <circle class="wf-badge" cx="321" cy="250" r="9"/><text class="wf-bt" x="321" y="254" text-anchor="middle">5</text>
+
+      <!-- gate -->
+      <line class="wf-life" x1="300" y1="256" x2="300" y2="282"/>
+      <circle cx="300" cy="282" r="4" fill="#64748B"/>
+
+      <path class="wf-line"  d="M300 282 L210 306" marker-end="url(#w3)"/>
+      <text class="wf-smb" x="248" y="300" text-anchor="middle">confirmed</text>
+      <path class="wf-err"   d="M300 282 L615 306" stroke-dasharray="5 4" marker-end="url(#w3e)"/>
+      <text class="wf-errt"  x="452" y="300" text-anchor="middle">not confirmed</text>
+
+      <rect x="25" y="310" width="370" height="72" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.2"/>
+      <text class="wf-lblb" x="40" y="332">The gate opens</text>
+      <text class="wf-sm" x="40" y="350">Identity confirmed the token and the customer is active.</text>
+      <text class="wf-sm" x="40" y="366">The Aggregator now holds a customer it can trust and moves on to</text>
+      <text class="wf-sm" x="40" y="378">Step 3 — asking Payment to take the money.</text>
+
+      <rect x="445" y="310" width="340" height="72" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.2"/>
+      <text class="wf-errt" x="460" y="332">The gate stays shut</text>
+      <text class="wf-sm" x="460" y="350">Identity could not confirm the customer, so the Aggregator</text>
+      <text class="wf-sm" x="460" y="366">answers 401 and stops. No charge is attempted, and no</text>
+      <text class="wf-sm" x="460" y="378">card details are sent anywhere.</text>
+    </svg>
+    <div class="figure-cap"><b>Figure 3 — The gate.</b> Nothing to the right of Identity can happen until Identity has answered. The check is not a formality the Aggregator can skip.</div>
+  </div>
+
+  <div class="callout mt-6">
+    <div class="callout-title">Why the Aggregator does not decide this itself</div>
+    <p class="small">The customer records live in one place, so only the service that owns them can say whether a token is genuine. If the Aggregator made that judgement too, every other service that needs to know "who is this?" would need its own copy of the customer list, and the two answers would slowly drift apart. Passing the token to Identity keeps one source of truth — and it makes the check impossible to bypass, because the Aggregator cannot move on until Identity has replied.</p>
+  </div>
+
+  <div class="grid g2 mt-6" style="gap:6mm">
+    <div class="card tint" style="padding:4.5mm 5mm">
+      <h4>What crosses the line to Identity</h4>
+      <ul class="small" style="margin:0;padding-left:4.5mm;line-height:1.5">
+        <li>The session token exactly as the browser sent it.</li>
+        <li>The customer's token, so each service confirms who they are for itself.</li>
+      </ul>
+    </div>
+    <div class="card tint" style="padding:4.5mm 5mm">
+      <h4>What comes back to the Aggregator</h4>
+      <ul class="small" style="margin:0;padding-left:4.5mm;line-height:1.5">
+        <li>The customer identifier, name and role.</li>
+        <li>A plain yes or no — never the password.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">4</span></div>
+</section>
+
+<!-- ============================ PAGE 5 — PARALLEL ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 3 — The charge and the history, side by side</h2>
+  <p class="lead" style="margin-bottom:4mm">With the customer confirmed, the Aggregator needs two things to fill the screen: the new transaction, and the list of everything paid before. It asks for both at the same moment.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 360" role="img" aria-label="Sequence diagram showing charge and history requested in parallel">
+      <defs>
+        <marker id="w4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w4d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+
+      <g>
+        <rect class="wf-box" x="10" y="8" width="120" height="46" rx="8"/>
+        <rect x="10" y="8" width="120" height="22" rx="8" fill="#475569"/><rect x="10" y="19" width="120" height="11" fill="#475569"/>
+        <text class="wf-white" x="70" y="24" text-anchor="middle">Browser</text>
+        <text class="wf-sm" x="70" y="44" text-anchor="middle">web app</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="190" y="8" width="120" height="46" rx="8"/>
+        <rect x="190" y="8" width="120" height="22" rx="8" fill="#2563EB"/><rect x="190" y="19" width="120" height="11" fill="#2563EB"/>
+        <text class="wf-white" x="250" y="24" text-anchor="middle">Aggregator</text>
+        <text class="wf-sm" x="250" y="44" text-anchor="middle">service :3000</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="485" y="8" width="120" height="46" rx="8"/>
+        <rect x="485" y="8" width="120" height="22" rx="8" fill="#059669"/><rect x="485" y="19" width="120" height="11" fill="#059669"/>
+        <text class="wf-white" x="545" y="24" text-anchor="middle">Payment · charge</text>
+        <text class="wf-sm" x="545" y="44" text-anchor="middle">service :3002</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="710" y="8" width="120" height="46" rx="8"/>
+        <rect x="710" y="8" width="120" height="22" rx="8" fill="#059669"/><rect x="710" y="19" width="120" height="11" fill="#059669"/>
+        <text class="wf-white" x="770" y="24" text-anchor="middle">Payment · history</text>
+        <text class="wf-sm" x="770" y="44" text-anchor="middle">service :3002</text>
+      </g>
+
+      <line class="wf-life" x1="70"  y1="58" x2="70"  y2="292"/>
+      <line class="wf-life" x1="250" y1="58" x2="250" y2="292"/>
+      <line class="wf-life" x1="545" y1="58" x2="545" y2="292"/>
+      <line class="wf-life" x1="770" y1="58" x2="770" y2="292"/>
+
+      <text class="wf-lbl" x="160" y="82" text-anchor="middle">Pay £50 and show my history</text>
+      <line class="wf-line" x1="70" y1="90" x2="245" y2="90" marker-end="url(#w4)"/>
+      <circle class="wf-badge" cx="229" cy="90" r="9"/><text class="wf-bt" x="229" y="94" text-anchor="middle">1</text>
+
+      <!-- fork -->
+      <line class="wf-line" x1="250" y1="120" x2="340" y2="120"/>
+      <line class="wf-line" x1="340" y1="120" x2="340" y2="160"/>
+      <circle class="wf-badge" cx="316" cy="106" r="9"/><text class="wf-bt" x="316" y="110" text-anchor="middle">2</text>
+      <text class="wf-smb" x="330" y="110">sent together</text>
+
+      <text class="wf-lbl" x="412" y="130" text-anchor="middle">Make the charge (key K-9)</text>
+      <line class="wf-line" x1="340" y1="138" x2="481" y2="138" marker-end="url(#w4)"/>
+
+      <text class="wf-lbl" x="560" y="160" text-anchor="middle">Fetch the transaction history</text>
+      <line class="wf-line" x1="340" y1="168" x2="766" y2="168" marker-end="url(#w4)"/>
+
+      <text class="wf-lbl" x="398" y="204" text-anchor="middle">The new transaction</text>
+      <line class="wf-dash" x1="545" y1="212" x2="256" y2="212" marker-end="url(#w4d)"/>
+      <circle class="wf-badge" cx="272" cy="212" r="9"/><text class="wf-bt" x="272" y="216" text-anchor="middle">3</text>
+
+      <text class="wf-lbl" x="512" y="246" text-anchor="middle">The list of earlier payments</text>
+      <line class="wf-dash" x1="770" y1="254" x2="256" y2="254" marker-end="url(#w4d)"/>
+      <circle class="wf-badge" cx="272" cy="254" r="9"/><text class="wf-bt" x="272" y="258" text-anchor="middle">4</text>
+
+      <text class="wf-lbl" x="160" y="284" text-anchor="middle">One response: receipt and history</text>
+      <line class="wf-dash" x1="250" y1="292" x2="75" y2="292" marker-end="url(#w4d)"/>
+      <circle class="wf-badge" cx="91" cy="292" r="9"/><text class="wf-bt" x="91" y="296" text-anchor="middle">5</text>
+
+      <rect class="wf-panel" x="10" y="310" width="820" height="42" rx="8"/>
+      <text class="wf-sm" x="26" y="328">Both lanes are the same service, the Payment service on port 3002. Two requests leave the Aggregator at the same instant, so the</text>
+      <text class="wf-sm" x="26" y="344">screen is filled in the time of the slower of the two answers, not the sum of both.</text>
+    </svg>
+    <div class="figure-cap"><b>Figure 4 — Two requests, one moment.</b> The fork at the Aggregator is where the charge and the history leave together, side by side.</div>
+  </div>
+
+  <div class="grid g2 mt-6" style="gap:6mm">
+    <div class="card" style="padding:4.5mm 5mm;border-top:2.4pt solid #64748B">
+      <div class="card-kicker k-web"><span class="swatch" style="background:#64748B"></span> If they ran one after the other</div>
+      <p class="small">The customer would wait for the charge to finish and <i>then</i> wait for the history to load. Two round trips, added together. On a slow connection the screen would appear to hang long after the money had actually moved.</p>
+    </div>
+    <div class="card svc-payment" style="padding:4.5mm 5mm">
+      <div class="card-kicker k-payment"><span class="swatch" style="background:#059669"></span> As it is actually built</div>
+      <p class="small">Both requests go out together, so the customer waits for the slower of the two. It also means the history is read while the charge is still in flight, which is why a brand-new payment can appear in the list straight away.</p>
+    </div>
+  </div>
+
+  <div class="callout mt-6">
+    <div class="callout-title">The screen still tells the truth</div>
+    <p class="small">Running the two in parallel does not change what the customer is promised. If the history is unavailable but the charge succeeded, the Aggregator says so and still shows the receipt — a missing list of past payments must never look like a failed payment.</p>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">5</span></div>
+</section>
+
+<!-- ============================ PAGE 6 — INSIDE PAYMENT ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 4 — Inside the Payment service</h2>
+  <p class="lead" style="margin-bottom:4mm">This is where the money actually moves. The Payment service does four things in a fixed order: check the key, ask the card gateway, write down what happened, and hand the result back.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 420" role="img" aria-label="Sequence diagram of the Payment service checking for duplicates, calling the gateway and writing the transaction">
+      <defs>
+        <marker id="w5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w5d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+      </defs>
+
+      <g>
+        <rect class="wf-box" x="10" y="8" width="120" height="46" rx="8"/>
+        <rect x="10" y="8" width="120" height="22" rx="8" fill="#475569"/><rect x="10" y="19" width="120" height="11" fill="#475569"/>
+        <text class="wf-white" x="70" y="24" text-anchor="middle">Browser</text>
+        <text class="wf-sm" x="70" y="44" text-anchor="middle">web app</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="180" y="8" width="120" height="46" rx="8"/>
+        <rect x="180" y="8" width="120" height="22" rx="8" fill="#2563EB"/><rect x="180" y="19" width="120" height="11" fill="#2563EB"/>
+        <text class="wf-white" x="240" y="24" text-anchor="middle">Aggregator</text>
+        <text class="wf-sm" x="240" y="44" text-anchor="middle">service :3000</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="350" y="8" width="120" height="46" rx="8"/>
+        <rect x="350" y="8" width="120" height="22" rx="8" fill="#059669"/><rect x="350" y="19" width="120" height="11" fill="#059669"/>
+        <text class="wf-white" x="410" y="24" text-anchor="middle">Payment</text>
+        <text class="wf-sm" x="410" y="44" text-anchor="middle">service :3002</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="520" y="8" width="120" height="46" rx="8"/>
+        <rect x="520" y="8" width="120" height="22" rx="8" fill="#0891B2"/><rect x="520" y="19" width="120" height="11" fill="#0891B2"/>
+        <text class="wf-white" x="580" y="24" text-anchor="middle">payment_db</text>
+        <text class="wf-sm" x="580" y="44" text-anchor="middle">Postgres :5432</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="690" y="8" width="120" height="46" rx="8"/>
+        <rect x="690" y="8" width="120" height="22" rx="8" fill="#D97706"/><rect x="690" y="19" width="120" height="11" fill="#D97706"/>
+        <text class="wf-white" x="750" y="24" text-anchor="middle">Mock Stripe</text>
+        <text class="wf-sm" x="750" y="44" text-anchor="middle">gateway :3003</text>
+      </g>
+
+      <line class="wf-life" x1="70"  y1="58" x2="70"  y2="392"/>
+      <line class="wf-life" x1="240" y1="58" x2="240" y2="392"/>
+      <line class="wf-life" x1="410" y1="58" x2="410" y2="392"/>
+      <line class="wf-life" x1="580" y1="58" x2="580" y2="392"/>
+      <line class="wf-life" x1="750" y1="58" x2="750" y2="392"/>
+
+      <text class="wf-lbl" x="155" y="80" text-anchor="middle">Pay £50</text>
+      <line class="wf-line" x1="70" y1="88" x2="235" y2="88" marker-end="url(#w5)"/>
+      <circle class="wf-badge" cx="219" cy="88" r="9"/><text class="wf-bt" x="219" y="92" text-anchor="middle">1</text>
+
+      <text class="wf-lbl" x="325" y="118" text-anchor="middle">Charge with Idempotency-Key K-9</text>
+      <line class="wf-line" x1="240" y1="126" x2="405" y2="126" marker-end="url(#w5)"/>
+      <circle class="wf-badge" cx="389" cy="126" r="9"/><text class="wf-bt" x="389" y="130" text-anchor="middle">2</text>
+
+      <text class="wf-lbl" x="495" y="158" text-anchor="middle">Has key K-9 been used before?</text>
+      <line class="wf-line" x1="410" y1="166" x2="575" y2="166" marker-end="url(#w5)"/>
+      <circle class="wf-badge" cx="559" cy="166" r="9"/><text class="wf-bt" x="559" y="170" text-anchor="middle">3</text>
+
+      <rect x="418" y="176" width="180" height="20" rx="6" fill="#ECFEFF" stroke="#0891B2" stroke-width="1"/>
+      <text class="wf-smb" x="428" y="190" fill="#0E7490">unique index on the key</text>
+
+      <text class="wf-lbl" x="495" y="222" text-anchor="middle">No — this key is new</text>
+      <line class="wf-dash" x1="580" y1="230" x2="415" y2="230" marker-end="url(#w5d)"/>
+      <circle class="wf-badge" cx="431" cy="230" r="9"/><text class="wf-bt" x="431" y="234" text-anchor="middle">4</text>
+
+      <text class="wf-lbl" x="580" y="262" text-anchor="middle">Charge the card</text>
+      <line class="wf-line" x1="410" y1="270" x2="745" y2="270" marker-end="url(#w5)"/>
+      <circle class="wf-badge" cx="729" cy="270" r="9"/><text class="wf-bt" x="729" y="274" text-anchor="middle">5</text>
+
+      <text class="wf-lbl" x="580" y="302" text-anchor="middle">Approved — reference ch_123</text>
+      <line class="wf-dash" x1="750" y1="310" x2="415" y2="310" marker-end="url(#w5d)"/>
+      <circle class="wf-badge" cx="431" cy="310" r="9"/><text class="wf-bt" x="431" y="314" text-anchor="middle">6</text>
+
+      <text class="wf-lbl" x="495" y="342" text-anchor="middle">Write the transaction and the event</text>
+      <line class="wf-line" x1="410" y1="350" x2="575" y2="350" marker-end="url(#w5)"/>
+      <circle class="wf-badge" cx="559" cy="350" r="9"/><text class="wf-bt" x="559" y="354" text-anchor="middle">7</text>
+
+      <text class="wf-lbl" x="325" y="382" text-anchor="middle">The transaction and its history</text>
+      <line class="wf-dash" x1="410" y1="390" x2="245" y2="390" marker-end="url(#w5d)"/>
+      <circle class="wf-badge" cx="261" cy="390" r="9"/><text class="wf-bt" x="261" y="394" text-anchor="middle">8</text>
+    </svg>
+    <div class="figure-cap"><b>Figure 5 — Inside the Payment service.</b> The gateway call sits in the middle, but it is the database that decides whether a second charge may happen at all.</div>
+  </div>
+
+  <div class="grid g2 mt-6" style="gap:6mm">
+    <div class="callout good" style="margin:0">
+      <div class="callout-title">The database is the thing that stops a second charge</div>
+      <p class="small">The Payment service asks the database whether the key has been seen before, but the real protection is a rule on the table itself: one key may only appear once. Two requests that arrive at the same instant cannot both get past it — one wins, the other is turned away and told to reuse the stored answer.</p>
+    </div>
+    <div class="callout" style="margin:0">
+      <div class="callout-title">Every outcome is written down</div>
+      <p class="small">The transaction row and a separate, append-only event trail are written to <span class="mono">payment_db</span> — a row of facts that is only ever added to, never edited. That trail is what the customer sees as their history, and what the team reads when a payment needs explaining.</p>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">6</span></div>
+</section>
+
+<!-- ============================ PAGE 7 — IDEMPOTENT REPLAY ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 5 — The same key arrives twice</h2>
+  <p class="lead" style="margin-bottom:4mm">Customers double-tap. Networks retry. A browser that times out sends the request again. Every one of those sends the same one-time key, and the system treats a repeated key as a question, not as a new payment.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 400" role="img" aria-label="Two attempts side by side: the first charges the card, the second replays the stored answer">
+      <defs>
+        <marker id="w6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w6g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#059669"/>
+        </marker>
+        <marker id="w6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#2563EB"/>
+        </marker>
+      </defs>
+
+      <!-- column headers -->
+      <rect x="25" y="6" width="380" height="30" rx="8" fill="#059669"/>
+      <text class="wf-white" x="215" y="26" text-anchor="middle">Attempt 1 — the original press</text>
+      <rect x="435" y="6" width="380" height="30" rx="8" fill="#2563EB"/>
+      <text class="wf-white" x="625" y="26" text-anchor="middle">Attempt 2 — the double tap</text>
+
+      <!-- LEFT column -->
+      <g>
+        <rect class="wf-box" x="45" y="52" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="59" y="72">Browser presses Pay</text>
+        <text class="wf-sm"  x="59" y="88">the app sends the key</text>
+        <rect x="341" y="64" width="34" height="19" rx="9.5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text class="wf-smb" x="358" y="78" text-anchor="middle" fill="#92400E">K-9</text>
+      </g>
+      <line class="wf-line" x1="215" y1="98" x2="215" y2="107" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="45" y="110" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="59" y="130">Payment asks payment_db</text>
+        <text class="wf-sm"  x="59" y="146">has this key been used before?</text>
+      </g>
+      <line class="wf-line" x1="215" y1="156" x2="215" y2="165" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="45" y="168" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="59" y="188">No — the key is new</text>
+        <text class="wf-sm"  x="59" y="204">a transaction row starts as PENDING</text>
+      </g>
+      <line class="wf-line" x1="215" y1="214" x2="215" y2="223" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="45" y="226" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="59" y="246">The card is charged</text>
+        <text class="wf-sm"  x="59" y="262">the gateway approves it</text>
+      </g>
+      <line class="wf-line" x1="215" y1="272" x2="215" y2="281" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="45" y="284" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="59" y="304">The row is finished</text>
+        <text class="wf-sm"  x="59" y="320">SUCCEEDED, and an event is written</text>
+      </g>
+      <line class="wf-line" x1="215" y1="330" x2="215" y2="341" marker-end="url(#w6g)"/>
+      <rect x="45" y="344" width="340" height="46" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.2"/>
+      <text class="wf-lblb" x="59" y="364">The customer is charged £50 — once.</text>
+      <text class="wf-sm" x="59" y="380">The receipt is shown.</text>
+
+      <!-- RIGHT column -->
+      <g>
+        <rect class="wf-box" x="455" y="52" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="469" y="72">Browser presses Pay again</text>
+        <text class="wf-sm"  x="469" y="88">the same key is sent</text>
+        <rect x="751" y="64" width="34" height="19" rx="9.5" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+        <text class="wf-smb" x="768" y="78" text-anchor="middle" fill="#92400E">K-9</text>
+      </g>
+      <line class="wf-line" x1="625" y1="98" x2="625" y2="107" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="455" y="110" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="469" y="130">Payment asks payment_db</text>
+        <text class="wf-sm"  x="469" y="146">has this key been used before?</text>
+      </g>
+      <line class="wf-line" x1="625" y1="156" x2="625" y2="165" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="455" y="168" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="469" y="188">Yes — the stored row is found</text>
+        <text class="wf-sm"  x="469" y="204">SUCCEEDED, £50, from earlier</text>
+      </g>
+      <line class="wf-line" x1="625" y1="214" x2="625" y2="223" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="455" y="226" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="469" y="246">The card is not charged</text>
+        <text class="wf-sm"  x="469" y="262">the gateway is never called</text>
+      </g>
+      <line class="wf-line" x1="625" y1="272" x2="625" y2="281" marker-end="url(#w6)"/>
+      <g>
+        <rect class="wf-box" x="455" y="284" width="340" height="46" rx="8"/>
+        <text class="wf-lbl" x="469" y="304">The stored answer is replayed</text>
+        <text class="wf-sm"  x="469" y="320">the original receipt, unchanged</text>
+      </g>
+      <line class="wf-line" x1="625" y1="330" x2="625" y2="341" marker-end="url(#w6b)"/>
+      <rect x="455" y="344" width="340" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+      <text class="wf-lblb" x="469" y="364">The customer sees the same receipt —</text>
+      <text class="wf-sm" x="469" y="380">and is still charged only once.</text>
+    </svg>
+    <div class="figure-cap"><b>Figure 6 — The same key, twice.</b> Both attempts carry the key K-9 (shown in amber). The second attempt never reaches the gateway.</div>
+  </div>
+
+  <h4 class="mt-6 mb-4">What the row in <span class="mono">payment_db</span> holds</h4>
+  <table class="t compact">
+    <thead><tr><th style="width:30%">What is stored</th><th style="width:35%">After attempt 1</th><th style="width:35%">After attempt 2</th></tr></thead>
+    <tbody>
+      <tr><td class="strong">Idempotency-Key</td><td class="mono">K-9</td><td class="mono">K-9 — unchanged</td></tr>
+      <tr><td class="strong">Amount</td><td>£50.00</td><td>£50.00 — unchanged</td></tr>
+      <tr><td class="strong">Status</td><td>SUCCEEDED</td><td>SUCCEEDED — unchanged</td></tr>
+      <tr><td class="strong">Gateway reference</td><td class="mono">ch_123</td><td class="mono">ch_123 — unchanged</td></tr>
+      <tr><td class="strong">Event trail</td><td>One "payment succeeded" event</td><td>No new event is written</td></tr>
+      <tr><td class="strong">Rows in the table</td><td>One</td><td>Still one — nothing was inserted</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn mt-6">
+    <div class="callout-title">The sibling case — the same key, a different amount</div>
+    <p class="small">Replaying is only safe when the replay really is the same payment. If the key <span class="mono">K-9</span> comes back asking for £120 instead of £50, the system refuses to guess: it answers <span class="pill rose">409</span> and charges nothing. The stored £50 payment stays exactly as it was, and the customer is asked to start a new payment with a new key. That is the difference between "I pressed it twice" and "somebody is trying to change the amount".</p>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">7</span></div>
+</section>
+
+<!-- ============================ PAGE 8 — DECLINED ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 6 — When the card is declined</h2>
+  <p class="lead" style="margin-bottom:4mm">A decline is a normal answer, not a fault. The bank simply says no, the platform records that no, and the customer is offered another card. Nothing is taken and the journey does not stop for good.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 380" role="img" aria-label="Sequence diagram ending in a declined card">
+      <defs>
+        <marker id="w7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+        <marker id="w7e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#E11D48"/>
+        </marker>
+      </defs>
+
+      <g>
+        <rect class="wf-box" x="10" y="8" width="120" height="46" rx="8"/>
+        <rect x="10" y="8" width="120" height="22" rx="8" fill="#475569"/><rect x="10" y="19" width="120" height="11" fill="#475569"/>
+        <text class="wf-white" x="70" y="24" text-anchor="middle">Browser</text>
+        <text class="wf-sm" x="70" y="44" text-anchor="middle">web app</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="180" y="8" width="120" height="46" rx="8"/>
+        <rect x="180" y="8" width="120" height="22" rx="8" fill="#2563EB"/><rect x="180" y="19" width="120" height="11" fill="#2563EB"/>
+        <text class="wf-white" x="240" y="24" text-anchor="middle">Aggregator</text>
+        <text class="wf-sm" x="240" y="44" text-anchor="middle">service :3000</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="350" y="8" width="120" height="46" rx="8"/>
+        <rect x="350" y="8" width="120" height="22" rx="8" fill="#059669"/><rect x="350" y="19" width="120" height="11" fill="#059669"/>
+        <text class="wf-white" x="410" y="24" text-anchor="middle">Payment</text>
+        <text class="wf-sm" x="410" y="44" text-anchor="middle">service :3002</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="520" y="8" width="120" height="46" rx="8"/>
+        <rect x="520" y="8" width="120" height="22" rx="8" fill="#0891B2"/><rect x="520" y="19" width="120" height="11" fill="#0891B2"/>
+        <text class="wf-white" x="580" y="24" text-anchor="middle">payment_db</text>
+        <text class="wf-sm" x="580" y="44" text-anchor="middle">Postgres :5432</text>
+      </g>
+      <g>
+        <rect class="wf-box" x="690" y="8" width="120" height="46" rx="8"/>
+        <rect x="690" y="8" width="120" height="22" rx="8" fill="#D97706"/><rect x="690" y="19" width="120" height="11" fill="#D97706"/>
+        <text class="wf-white" x="750" y="24" text-anchor="middle">Mock Stripe</text>
+        <text class="wf-sm" x="750" y="44" text-anchor="middle">gateway :3003</text>
+      </g>
+
+      <line class="wf-life" x1="70"  y1="58" x2="70"  y2="352"/>
+      <line class="wf-life" x1="240" y1="58" x2="240" y2="352"/>
+      <line class="wf-life" x1="410" y1="58" x2="410" y2="352"/>
+      <line class="wf-life" x1="580" y1="58" x2="580" y2="352"/>
+      <line class="wf-life" x1="750" y1="58" x2="750" y2="352"/>
+
+      <text class="wf-lbl" x="155" y="80" text-anchor="middle">Pay £50 with card 4000 0000 0000 0002</text>
+      <line class="wf-line" x1="70" y1="88" x2="235" y2="88" marker-end="url(#w7)"/>
+      <circle class="wf-badge" cx="219" cy="88" r="9"/><text class="wf-bt" x="219" y="92" text-anchor="middle">1</text>
+
+      <text class="wf-lbl" x="325" y="120" text-anchor="middle">Charge with key K-10</text>
+      <line class="wf-line" x1="240" y1="128" x2="405" y2="128" marker-end="url(#w7)"/>
+      <circle class="wf-badge" cx="389" cy="128" r="9"/><text class="wf-bt" x="389" y="132" text-anchor="middle">2</text>
+
+      <text class="wf-lbl" x="580" y="162" text-anchor="middle">Charge the card</text>
+      <line class="wf-line" x1="410" y1="170" x2="745" y2="170" marker-end="url(#w7)"/>
+      <circle class="wf-badge" cx="729" cy="170" r="9"/><text class="wf-bt" x="729" y="174" text-anchor="middle">3</text>
+
+      <text class="wf-errt" x="580" y="204" text-anchor="middle">Declined — the card was refused</text>
+      <line class="wf-err" x1="750" y1="212" x2="415" y2="212" stroke-dasharray="5 4" marker-end="url(#w7e)"/>
+      <circle cx="431" cy="212" r="9" fill="#E11D48"/><text class="wf-bt" x="431" y="216" text-anchor="middle">4</text>
+
+      <text class="wf-lbl" x="495" y="246" text-anchor="middle">Write the failure: FAILED and the reason</text>
+      <line class="wf-line" x1="410" y1="254" x2="575" y2="254" marker-end="url(#w7)"/>
+      <circle class="wf-badge" cx="559" cy="254" r="9"/><text class="wf-bt" x="559" y="258" text-anchor="middle">5</text>
+
+      <text class="wf-lbl" x="325" y="288" text-anchor="middle">The payment failed</text>
+      <line class="wf-dash" x1="410" y1="296" x2="245" y2="296" marker-end="url(#w7d)"/>
+      <circle class="wf-badge" cx="261" cy="296" r="9"/><text class="wf-bt" x="261" y="300" text-anchor="middle">6</text>
+
+      <text class="wf-errt" x="155" y="330" text-anchor="middle">402 — that card was declined</text>
+      <line class="wf-err" x1="240" y1="338" x2="75" y2="338" stroke-dasharray="5 4" marker-end="url(#w7e)"/>
+      <circle cx="91" cy="338" r="9" fill="#E11D48"/><text class="wf-bt" x="91" y="342" text-anchor="middle">7</text>
+
+      <rect x="10" y="352" width="820" height="0.1" fill="none"/>
+    </svg>
+    <div class="figure-cap"><b>Figure 7 — A declined card.</b> The failure is recorded like any other outcome, so the history stays truthful.</div>
+  </div>
+
+  <div class="grid g-58" style="gap:7mm;align-items:start;margin-top:5mm">
+    <div>
+      <table class="t compact">
+        <thead><tr><th style="width:36%">What happens</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">What the customer sees</td><td>"That card was declined — please try another card." <span class="pill amber">402</span></td></tr>
+          <tr><td class="strong">Was money taken?</td><td>No. The gateway refused before taking anything.</td></tr>
+          <tr><td class="strong">What was recorded</td><td>A transaction row marked FAILED with the reason, plus a "payment declined" event.</td></tr>
+          <tr><td class="strong">Trying the same card again</td><td>Declined again, in exactly the same way. The demo gateway always gives the same answer for the same card.</td></tr>
+          <tr><td class="strong">Trying a new card</td><td>A new key is created, a fresh charge is attempted, and it can succeed.</td></tr>
+          <tr><td class="strong">The failed attempt</td><td>Stays in the history, marked as failed, so nothing quietly disappears.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4 class="mb-4">The three test cards</h4>
+      <table class="t compact">
+        <thead><tr><th style="width:56%">Card number</th><th>Outcome</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">4242 4242 4242 4242</td><td><span class="pill green">approved</span></td></tr>
+          <tr><td class="mono">4000 0000 0000 0002</td><td><span class="pill amber">declined</span></td></tr>
+          <tr><td class="mono">4000 0000 0000 0069</td><td><span class="pill rose">expired card</span></td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted mt-4">The demo gateway always gives the same answer for the same card number. That makes the demo repeatable — the same card always behaves the same way, every time it is run.</p>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">8</span></div>
+</section>
+
+<!-- ============================ PAGE 9 — SERVICE UNAVAILABLE ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>Step 7 — When a service is slow or down</h2>
+  <p class="lead" style="margin-bottom:5mm">Services fail in ordinary ways. Each failure below has one defined outcome, and none of them leave the customer looking at a spinning screen.</p>
+
+  <div class="grid g2" style="gap:6mm;align-items:start">
+    <div>
+      <h3 style="margin-bottom:2mm">Identity is unavailable</h3>
+      <p class="small muted" style="margin-bottom:3mm">The gate does not open, so nothing else is attempted.</p>
+      <div class="figure">
+        <svg class="diagram" viewBox="0 0 400 300" role="img" aria-label="Sequence diagram: Identity is unavailable">
+          <defs>
+            <marker id="w9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+            </marker>
+            <marker id="w9d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+            </marker>
+            <marker id="w9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#E11D48"/>
+            </marker>
+          </defs>
+
+          <rect class="wf-box" x="12" y="6" width="100" height="42" rx="8"/>
+          <rect x="12" y="6" width="100" height="21" rx="8" fill="#475569"/>
+          <rect x="12" y="17" width="100" height="10" fill="#475569"/>
+          <text class="wf-white" x="62" y="21" text-anchor="middle" style="font-size:12px">Browser</text>
+
+          <rect class="wf-box" x="150" y="6" width="100" height="42" rx="8"/>
+          <rect x="150" y="6" width="100" height="21" rx="8" fill="#2563EB"/>
+          <rect x="150" y="17" width="100" height="10" fill="#2563EB"/>
+          <text class="wf-white" x="200" y="21" text-anchor="middle" style="font-size:12px">Aggregator</text>
+
+          <rect class="wf-box" x="288" y="6" width="100" height="42" rx="8"/>
+          <rect x="288" y="6" width="100" height="21" rx="8" fill="#7C3AED"/>
+          <rect x="288" y="17" width="100" height="10" fill="#7C3AED"/>
+          <text class="wf-white" x="338" y="21" text-anchor="middle" style="font-size:12px">Identity</text>
+
+          <line class="wf-life" x1="62" y1="52" x2="62" y2="288"/>
+          <line class="wf-life" x1="200" y1="52" x2="200" y2="288"/>
+          <line class="wf-life" x1="338" y1="52" x2="338" y2="288"/>
+
+          <text class="wf-sm" x="131" y="82" text-anchor="middle">1  Request with token</text>
+          <line class="wf-line" x1="62" y1="90" x2="196" y2="90" marker-end="url(#w9)"/>
+
+          <text class="wf-sm" x="269" y="122" text-anchor="middle">2  Verify the token</text>
+          <line class="wf-line" x1="200" y1="130" x2="334" y2="130" marker-end="url(#w9)"/>
+
+          <text class="wf-errt" x="265" y="162" text-anchor="middle">3  Service is down</text>
+          <line class="wf-dash" x1="338" y1="170" x2="205" y2="170" stroke="#E11D48" marker-end="url(#w9e)"/>
+
+          <text class="wf-errt" x="115" y="202" text-anchor="middle">4  401 — not confirmed</text>
+          <line class="wf-dash" x1="200" y1="210" x2="67" y2="210" stroke="#E11D48" marker-end="url(#w9e)"/>
+
+          <text class="wf-sm" x="200" y="252" text-anchor="middle">Payment is never called.</text>
+          <text class="wf-smb" x="200" y="270" text-anchor="middle">No charge is attempted.</text>
+        </svg>
+      </div>
+      <div class="callout mt-4">
+        <div class="callout-title">The customer signs in again</div>
+        <p class="small">A clear message on the sign-in screen, not an error page. Nothing was charged, so there is nothing to undo.</p>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin-bottom:2mm">The card gateway is slow</h3>
+      <p class="small muted" style="margin-bottom:3mm">The call is bounded, so it cannot hold the customer waiting.</p>
+      <div class="figure">
+        <svg class="diagram" viewBox="0 0 400 300" role="img" aria-label="Sequence diagram: the gateway is slow">
+          <defs>
+            <marker id="w9f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+            </marker>
+            <marker id="w9g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+            </marker>
+            <marker id="w9h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#E11D48"/>
+            </marker>
+          </defs>
+
+          <rect class="wf-box" x="12" y="6" width="100" height="42" rx="8"/>
+          <rect x="12" y="6" width="100" height="21" rx="8" fill="#2563EB"/>
+          <rect x="12" y="17" width="100" height="10" fill="#2563EB"/>
+          <text class="wf-white" x="62" y="21" text-anchor="middle" style="font-size:12px">Aggregator</text>
+
+          <rect class="wf-box" x="150" y="6" width="100" height="42" rx="8"/>
+          <rect x="150" y="6" width="100" height="21" rx="8" fill="#059669"/>
+          <rect x="150" y="17" width="100" height="10" fill="#059669"/>
+          <text class="wf-white" x="200" y="21" text-anchor="middle" style="font-size:12px">Payment</text>
+
+          <rect class="wf-box" x="288" y="6" width="100" height="42" rx="8"/>
+          <rect x="288" y="6" width="100" height="21" rx="8" fill="#D97706"/>
+          <rect x="288" y="17" width="100" height="10" fill="#D97706"/>
+          <text class="wf-white" x="338" y="21" text-anchor="middle" style="font-size:12px">Gateway</text>
+
+          <line class="wf-life" x1="62" y1="52" x2="62" y2="288"/>
+          <line class="wf-life" x1="200" y1="52" x2="200" y2="288"/>
+          <line class="wf-life" x1="338" y1="52" x2="338" y2="288"/>
+
+          <text class="wf-sm" x="131" y="82" text-anchor="middle">1  Charge + one-time key</text>
+          <line class="wf-line" x1="62" y1="90" x2="196" y2="90" marker-end="url(#w9f)"/>
+
+          <text class="wf-sm" x="269" y="122" text-anchor="middle">2  Charge the card</text>
+          <line class="wf-line" x1="200" y1="130" x2="334" y2="130" marker-end="url(#w9f)"/>
+
+          <text class="wf-sm" x="269" y="162" text-anchor="middle">no answer</text>
+          <path class="wf-dash" d="M200 176 h40 v26 h-40" marker-end="url(#w9g)"/>
+          <text class="wf-sm" x="250" y="222">3  3-second timeout,</text>
+          <text class="wf-sm" x="250" y="238">then two retries</text>
+
+          <text class="wf-errt" x="118" y="266" text-anchor="middle">4  504 — no answer</text>
+          <line class="wf-dash" x1="200" y1="274" x2="67" y2="274" stroke="#E11D48" marker-end="url(#w9h)"/>
+        </svg>
+      </div>
+      <div class="callout warn mt-4">
+        <div class="callout-title">The attempt is written down as failed</div>
+        <p class="small">Support can see exactly what was tried and when. The customer sees a plain message and can try again with the same one-time key.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid g2" style="gap:6mm">
+    <div>
+      <h4 class="mb-4">When only part of a screen fails</h4>
+      <p class="small">A read-only screen can survive one service being down. If the history cannot be fetched but the payment went through, the Aggregator returns the payment and marks the history as temporarily unavailable. The customer is never shown an error for something that actually succeeded — and the payment is never rolled back because a list of receipts was slow.</p>
+    </div>
+    <div>
+      <h4 class="mb-4">Why the wait is always bounded</h4>
+      <table class="t compact">
+        <thead><tr><th style="width:44%">Call</th><th style="width:26%">Limit</th><th>On giving up</th></tr></thead>
+        <tbody>
+          <tr><td>Browser → Aggregator</td><td>10 seconds</td><td><span class="pill rose">504</span></td></tr>
+          <tr><td>Aggregator → Identity</td><td>3 seconds</td><td><span class="pill violet">401</span></td></tr>
+          <tr><td>Aggregator → Payment</td><td>5 seconds</td><td><span class="pill slate">504</span></td></tr>
+          <tr><td>Payment → Gateway</td><td>3 seconds, 2 retries</td><td><span class="pill slate">504</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">9</span></div>
+</section>
+
+<!-- ============================ PAGE 10 — ONE PAGE ============================ -->
+<section class="page">
+  <div class="phead"><span class="brand">Payment Aggregator Microservices</span><span class="sec">02 · Workflow</span></div>
+
+  <h2>The whole journey on one page</h2>
+  <p class="lead" style="margin-bottom:4mm">Every path the customer can take, from signing in to the receipt. Follow the arrows and the questions; each branch ends in a definite answer.</p>
+
+  <div class="figure">
+    <svg class="diagram" viewBox="0 0 840 430" role="img" aria-label="Consolidated flowchart of the whole customer journey">
+      <defs>
+        <marker id="w10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#64748B"/>
+        </marker>
+        <marker id="w10d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#94A3B8"/>
+        </marker>
+        <marker id="w10g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#059669"/>
+        </marker>
+      </defs>
+
+      <!-- 1 sign in -->
+      <rect class="wf-box" x="6" y="70" width="124" height="50" rx="9"/>
+      <rect x="6" y="70" width="124" height="22" rx="9" fill="#475569"/>
+      <rect x="6" y="82" width="124" height="10" fill="#475569"/>
+      <text class="wf-white" x="68" y="86" text-anchor="middle" style="font-size:12px">Sign in</text>
+      <text class="wf-sm" x="68" y="108" text-anchor="middle">app · :5173</text>
+
+      <!-- D1 token valid -->
+      <path class="wf-panel" d="M225 60 L300 95 L225 130 L150 95 Z"/>
+      <text class="wf-smb" x="225" y="91" text-anchor="middle">Token</text>
+      <text class="wf-smb" x="225" y="106" text-anchor="middle">valid?</text>
+
+      <!-- B call payment -->
+      <rect class="wf-box" x="320" y="70" width="140" height="50" rx="9"/>
+      <rect x="320" y="70" width="140" height="22" rx="9" fill="#2563EB"/>
+      <rect x="320" y="82" width="140" height="10" fill="#2563EB"/>
+      <text class="wf-white" x="390" y="86" text-anchor="middle" style="font-size:12px">Call Payment</text>
+      <text class="wf-sm" x="390" y="108" text-anchor="middle">aggregator · :3000</text>
+
+      <!-- D2 key used -->
+      <path class="wf-panel" d="M555 60 L634 95 L555 130 L476 95 Z"/>
+      <text class="wf-smb" x="555" y="91" text-anchor="middle">Key used</text>
+      <text class="wf-smb" x="555" y="106" text-anchor="middle">before?</text>
+
+      <!-- stored result -->
+      <rect class="wf-box" x="664" y="14" width="170" height="54" rx="9"/>
+      <rect x="664" y="14" width="170" height="22" rx="9" fill="#059669"/>
+      <rect x="664" y="26" width="170" height="10" fill="#059669"/>
+      <text class="wf-white" x="749" y="30" text-anchor="middle" style="font-size:12px">Return the stored result</text>
+      <text class="wf-sm" x="749" y="54" text-anchor="middle">200 · charged once</text>
+
+      <!-- 401 -->
+      <rect class="wf-box" x="148" y="206" width="154" height="50" rx="9"/>
+      <rect x="148" y="206" width="154" height="22" rx="9" fill="#7C3AED"/>
+      <rect x="148" y="218" width="154" height="10" fill="#7C3AED"/>
+      <text class="wf-white" x="225" y="222" text-anchor="middle" style="font-size:12px">Sign in again</text>
+      <text class="wf-sm" x="225" y="244" text-anchor="middle">401 · nothing charged</text>
+
+      <!-- charge the card -->
+      <rect class="wf-box" x="470" y="206" width="154" height="50" rx="9"/>
+      <rect x="470" y="206" width="154" height="22" rx="9" fill="#059669"/>
+      <rect x="470" y="218" width="154" height="10" fill="#059669"/>
+      <text class="wf-white" x="547" y="222" text-anchor="middle" style="font-size:12px">Charge the card</text>
+      <text class="wf-sm" x="547" y="244" text-anchor="middle">payment · :3002</text>
+
+      <!-- D3 approved -->
+      <path class="wf-panel" d="M547 274 L614 306 L547 338 L480 306 Z"/>
+      <text class="wf-smb" x="547" y="302" text-anchor="middle">Approved?</text>
+      <text class="wf-smb" x="547" y="317" text-anchor="middle"> </text>
+
+      <!-- receipt -->
+      <rect class="wf-box" x="470" y="360" width="154" height="50" rx="9"/>
+      <rect x="470" y="360" width="154" height="22" rx="9" fill="#2563EB"/>
+      <rect x="470" y="372" width="154" height="10" fill="#2563EB"/>
+      <text class="wf-white" x="547" y="376" text-anchor="middle" style="font-size:12px">Receipt + history</text>
+      <text class="wf-sm" x="547" y="398" text-anchor="middle">200 · done</text>
+
+      <!-- declined -->
+      <rect class="wf-box" x="664" y="284" width="170" height="50" rx="9"/>
+      <rect x="664" y="284" width="170" height="22" rx="9" fill="#D97706"/>
+      <rect x="664" y="296" width="170" height="10" fill="#D97706"/>
+      <text class="wf-white" x="749" y="300" text-anchor="middle" style="font-size:12px">Try another card</text>
+      <text class="wf-sm" x="749" y="322" text-anchor="middle">402 · recorded as failed</text>
+
+      <!-- timeout -->
+      <rect class="wf-box" x="300" y="360" width="154" height="50" rx="9"/>
+      <rect x="300" y="360" width="154" height="22" rx="9" fill="#475569"/>
+      <rect x="300" y="372" width="154" height="10" fill="#475569"/>
+      <text class="wf-white" x="377" y="376" text-anchor="middle" style="font-size:12px">Try again later</text>
+      <text class="wf-sm" x="377" y="398" text-anchor="middle">504 · recorded as failed</text>
+
+      <!-- arrows -->
+      <line class="wf-line" x1="130" y1="95" x2="146" y2="95" marker-end="url(#w10)"/>
+      <line class="wf-line" x1="300" y1="95" x2="316" y2="95" marker-end="url(#w10)"/>
+      <line class="wf-line" x1="460" y1="95" x2="472" y2="95" marker-end="url(#w10)"/>
+
+      <path class="wf-line" d="M555 60 V46 H660" marker-end="url(#w10g)"/>
+      <text class="wf-sm" x="562" y="42">yes</text>
+
+      <path class="wf-line" d="M225 130 V202" marker-end="url(#w10d)"/>
+      <text class="wf-sm" x="232" y="172">no</text>
+
+      <path class="wf-line" d="M555 130 V202" marker-end="url(#w10g)"/>
+      <text class="wf-sm" x="562" y="172">no</text>
+
+      <line class="wf-line" x1="547" y1="256" x2="547" y2="270" marker-end="url(#w10)"/>
+
+      <line class="wf-line" x1="547" y1="338" x2="547" y2="356" marker-end="url(#w10g)"/>
+      <text class="wf-sm" x="554" y="352">yes</text>
+
+      <line class="wf-line" x1="614" y1="306" x2="660" y2="306" marker-end="url(#w10)"/>
+      <text class="wf-sm" x="620" y="298">no</text>
+
+      <path class="wf-dash" d="M390 120 V346 H377 V354" marker-end="url(#w10d)"/>
+      <text class="wf-sm" x="396" y="204">gateway slow</text>
+    </svg>
+
+    <div class="figure-cap"><b>Figure 9 — The complete journey.</b> Every branch ends in a definite answer the customer can act on. Nothing is left hanging, and nothing is charged on the paths that fail.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid g-64" style="gap:7mm">
+    <div>
+      <h4 class="mb-4">Every answer the customer can receive</h4>
+      <table class="t compact">
+        <thead><tr><th style="width:14%">Reply</th><th style="width:34%">It means</th><th>What the customer sees</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill green">200</span></td><td>Everything worked</td><td>The receipt, the amount, the card reference and the history</td></tr>
+          <tr><td><span class="pill green">200</span></td><td>It worked before</td><td>The same receipt again — one key, one charge</td></tr>
+          <tr><td><span class="pill amber">402</span></td><td>The card was declined</td><td>"That card was declined — please try another."</td></tr>
+          <tr><td><span class="pill violet">401</span></td><td>The session was not confirmed</td><td>"Your session has expired — please sign in again."</td></tr>
+          <tr><td><span class="pill rose">409</span></td><td>The key was reused for a different payment</td><td>"This payment key was already used for a different amount."</td></tr>
+          <tr><td><span class="pill slate">504</span></td><td>A service did not answer in time</td><td>"We could not reach the payment service. Please try again."</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h4 class="mb-4">The rules behind the diagram</h4>
+      <div class="stack" style="gap:2.5mm">
+        <div class="callout good" style="padding:2.8mm 4.5mm">
+          <div class="callout-title" style="font-size:9.5pt">One door</div>
+          <p class="small" style="font-size:8.5pt;line-height:1.4">The browser only ever calls the Aggregator. Identity and Payment are unreachable from outside.</p>
+        </div>
+        <div class="callout good" style="padding:2.8mm 4.5mm">
+          <div class="callout-title" style="font-size:9.5pt">Check first, charge second</div>
+          <p class="small" style="font-size:8.5pt;line-height:1.4">Identity is a gate. If it does not pass, no money moves.</p>
+        </div>
+        <div class="callout good" style="padding:2.8mm 4.5mm">
+          <div class="callout-title" style="font-size:9.5pt">One key, one charge</div>
+          <p class="small" style="font-size:8.5pt;line-height:1.4">The database decides, not the application code.</p>
+        </div>
+        <div class="callout good" style="padding:2.8mm 4.5mm">
+          <div class="callout-title" style="font-size:9.5pt">Every attempt is written down</div>
+          <p class="small" style="font-size:8.5pt;line-height:1.4">Successes, declines and failures alike — with an append-only trail.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Client Demo · Confidential</span><span class="num">10</span></div>
+</section>
+
+</body>
+</html>

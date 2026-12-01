@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture — Payment Aggregator Microservices</title>
+<link rel="stylesheet" href="assets/interview.css">
+<style>
+  .cy-box  { fill:#fff; stroke:#111; stroke-width:1.2; }
+  .cy-t    { font:700 11.5px "Segoe UI",sans-serif; fill:#111; }
+  .cy-s    { font:400 10px "Segoe UI",sans-serif; fill:#444; }
+  .n-plain { font:700 13px "Segoe UI",sans-serif; fill:#111; }
+  .n-arrow { font:700 12px "Segoe UI",sans-serif; fill:#111; }
+  .doc-title { font-size:19pt; font-weight:700; letter-spacing:-.01em; margin:0 0 2mm; }
+  .doc-sub   { font-size:10.5pt; color:#444; margin:0 0 6mm; }
+  .note-sm   { font-size:8.5pt; color:#555; margin-top:2mm; }
+
+  /* Word-style table: a line around every cell, shaded header row */
+  table.t { border-collapse: collapse; width: 100%; }
+  table.t th,
+  table.t td { border: .6pt solid #000; padding: 1.7mm 2.4mm; vertical-align: top; }
+  table.t th {
+    background: #ededed;
+    font-weight: 700; font-size: 8.5pt; color: #000;
+    letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: .9pt solid #000;
+  }
+  table.t td { font-size: 9pt; }
+  table.t tr:last-child td { border-bottom: .6pt solid #000; }
+  table.t thead tr:last-child th { border-bottom: .9pt solid #000; }
+</style>
+</head>
+<body>
+
+<!-- ===================== PAGE 1 — ARCHITECTURE ===================== -->
+<section class="page">
+
+  <div class="doc-title">Architecture</div>
+  <p class="doc-sub">Three services. Each one has a single job, its own data, and is only reachable from the service before it.</p>
+
+  <svg class="d" viewBox="0 0 780 470" role="img" aria-label="Architecture diagram">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- browser -->
+    <rect class="d-box" x="14" y="190" width="130" height="80" rx="2"/>
+    <text class="d-t" x="79" y="218" text-anchor="middle">Browser</text>
+    <text class="d-s" x="79" y="240" text-anchor="middle">React app</text>
+    <text class="d-s" x="79" y="258" text-anchor="middle">port 5173</text>
+
+    <!-- aggregator -->
+    <rect class="d-box-l" x="210" y="160" width="180" height="140" rx="2"/>
+    <text class="d-t" x="300" y="192" text-anchor="middle">Aggregator</text>
+    <text class="d-s" x="300" y="213" text-anchor="middle">port 3000</text>
+    <text class="d-l" x="226" y="241">public entry point</text>
+    <text class="d-l" x="226" y="263">calls identity and payment</text>
+    <text class="d-l" x="226" y="285">returns one combined reply</text>
+
+    <!-- identity -->
+    <rect class="d-box" x="470" y="85" width="170" height="105" rx="2"/>
+    <text class="d-t" x="555" y="117" text-anchor="middle">Identity</text>
+    <text class="d-s" x="555" y="138" text-anchor="middle">port 3001</text>
+    <text class="d-l" x="486" y="165">checks the token</text>
+    <text class="d-l" x="486" y="183">loads the customer</text>
+
+    <!-- payment -->
+    <rect class="d-box" x="470" y="245" width="170" height="105" rx="2"/>
+    <text class="d-t" x="555" y="277" text-anchor="middle">Payment</text>
+    <text class="d-s" x="555" y="298" text-anchor="middle">port 3002</text>
+    <text class="d-l" x="486" y="325">charges the card</text>
+    <text class="d-l" x="486" y="343">keeps the history</text>
+
+    <!-- databases -->
+    <path class="cy-box" d="M668 102 a52 10 0 0 1 104 0 v58 a52 10 0 0 1 -104 0 z"/>
+    <ellipse class="cy-box" cx="720" cy="102" rx="52" ry="10"/>
+    <text class="cy-t" x="720" y="137" text-anchor="middle">identity_db</text>
+    <text class="cy-s" x="720" y="154" text-anchor="middle">customers</text>
+
+    <path class="cy-box" d="M668 262 a52 10 0 0 1 104 0 v58 a52 10 0 0 1 -104 0 z"/>
+    <ellipse class="cy-box" cx="720" cy="262" rx="52" ry="10"/>
+    <text class="cy-t" x="720" y="297" text-anchor="middle">payment_db</text>
+    <text class="cy-s" x="720" y="314" text-anchor="middle">transactions</text>
+
+    <!-- mock gateway -->
+    <rect class="d-box" x="470" y="390" width="170" height="66" rx="2"/>
+    <text class="d-t" x="555" y="418" text-anchor="middle">Card gateway</text>
+    <text class="d-s" x="555" y="438" text-anchor="middle">mocked for the demo</text>
+
+    <!-- arrows -->
+    <line class="d-line" x1="144" y1="230" x2="206" y2="230" marker-end="url(#a)"/>
+    <text class="n-arrow" x="175" y="220" text-anchor="middle">1</text>
+
+    <path class="d-line" d="M390 200 H430 V138 H466" marker-end="url(#a)"/>
+    <text class="n-arrow" x="422" y="174" text-anchor="end">2</text>
+
+    <line class="d-line" x1="390" y1="265" x2="466" y2="265" marker-end="url(#a)"/>
+    <text class="n-arrow" x="428" y="255" text-anchor="middle">3</text>
+
+    <line class="d-line" x1="640" y1="138" x2="664" y2="138" marker-end="url(#a)"/>
+    <text class="n-arrow" x="652" y="128" text-anchor="middle">4</text>
+
+    <line class="d-line" x1="640" y1="290" x2="664" y2="290" marker-end="url(#a)"/>
+    <text class="n-arrow" x="652" y="280" text-anchor="middle">5</text>
+
+    <line class="d-line" x1="555" y1="350" x2="555" y2="386" marker-end="url(#a)"/>
+    <text class="n-arrow" x="567" y="372" text-anchor="start">6</text>
+  </svg>
+
+  <p class="note-sm">The browser reaches only the Aggregator. Identity and Payment are on the internal network and are not reachable from outside.</p>
+
+  <div class="rule-soft"></div>
+
+  <table class="t">
+    <thead>
+      <tr><th style="width:16%">Service</th><th style="width:10%">Port</th><th style="width:30%">Job</th><th style="width:22%">Reads and writes</th><th>Never touches</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><b>Aggregator</b></td><td class="mono">3000</td><td>Receives the request, confirms the customer, asks Payment to charge, returns one reply</td><td>Nothing of its own</td><td>Card details</td></tr>
+      <tr><td><b>Identity</b></td><td class="mono">3001</td><td>Verifies the session token and loads the customer</td><td class="mono">identity_db</td><td>Payments and cards</td></tr>
+      <tr><td><b>Payment</b></td><td class="mono">3002</td><td>Blocks duplicate payments, calls the gateway, records the result</td><td class="mono">payment_db</td><td>Passwords</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note-sm">Stack: NestJS on TypeScript, PostgreSQL 16, React with Vite, JSON Web Tokens for sessions. One Postgres container holds two databases — <span class="mono">identity_db</span> and <span class="mono">payment_db</span>. The Aggregator needs no database, which is why it can be restarted at any time without losing anything.</p>
+
+  <div class="pfoot"><span>Architecture</span><span>1</span></div>
+</section>
+
+<!-- ===================== PAGE 2 — REQUEST FLOW ===================== -->
+<section class="page">
+
+  <div class="doc-title">Request flow</div>
+  <p class="doc-sub">One request, eight steps. Read along the top row from left to right, then along the bottom row from right to left.</p>
+
+  <svg class="d" viewBox="0 0 780 400" role="img" aria-label="Flow of a payment request">
+    <defs>
+      <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- top row -->
+    <g>
+      <rect class="d-box" x="5" y="50" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="25" y="78">1</text>
+      <text class="d-t" x="47" y="78">Sign in</text>
+      <text class="d-l" x="19" y="108">Email and password</text>
+      <text class="d-l" x="19" y="128">go to the Aggregator,</text>
+      <text class="d-l" x="19" y="148">a token comes back.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="210" y="50" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="230" y="78">2</text>
+      <text class="d-t" x="252" y="78">Identity checks</text>
+      <text class="d-l" x="224" y="108">The token is verified</text>
+      <text class="d-l" x="224" y="128">and the customer</text>
+      <text class="d-l" x="224" y="148">record is loaded.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="415" y="50" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="435" y="78">3</text>
+      <text class="d-t" x="457" y="78">Payment called</text>
+      <text class="d-l" x="429" y="108">The charge and the</text>
+      <text class="d-l" x="429" y="128">history are asked for</text>
+      <text class="d-l" x="429" y="148">at the same time.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="620" y="50" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="640" y="78">4</text>
+      <text class="d-t" x="662" y="78">Duplicate check</text>
+      <text class="d-l" x="634" y="108">The one-time key is</text>
+      <text class="d-l" x="634" y="128">checked before the card</text>
+      <text class="d-l" x="634" y="148">is charged at all.</text>
+    </g>
+
+    <line class="d-line" x1="162" y1="106" x2="206" y2="106" marker-end="url(#b)"/>
+    <line class="d-line" x1="367" y1="106" x2="411" y2="106" marker-end="url(#b)"/>
+    <line class="d-line" x1="572" y1="106" x2="616" y2="106" marker-end="url(#b)"/>
+
+    <path class="d-line" d="M697 164 V262" marker-end="url(#b)"/>
+
+    <!-- bottom row, right to left -->
+    <g>
+      <rect class="d-box" x="620" y="270" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="640" y="298">5</text>
+      <text class="d-t" x="662" y="298">Card charged</text>
+      <text class="d-l" x="634" y="328">The gateway is called</text>
+      <text class="d-l" x="634" y="348">with the key attached.</text>
+      <text class="d-l" x="634" y="368">A decline is normal.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="415" y="270" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="435" y="298">6</text>
+      <text class="d-t" x="457" y="298">Result saved</text>
+      <text class="d-l" x="429" y="328">The transaction and</text>
+      <text class="d-l" x="429" y="348">its events are written</text>
+      <text class="d-l" x="429" y="368">to payment_db.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="210" y="270" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="230" y="298">7</text>
+      <text class="d-t" x="252" y="298">One reply</text>
+      <text class="d-l" x="224" y="328">Profile, receipt and</text>
+      <text class="d-l" x="224" y="348">history are combined</text>
+      <text class="d-l" x="224" y="368">by the Aggregator.</text>
+    </g>
+    <g>
+      <rect class="d-box" x="5" y="270" width="155" height="112" rx="2"/>
+      <text class="n-plain" x="25" y="298">8</text>
+      <text class="d-t" x="47" y="298">Receipt</text>
+      <text class="d-l" x="19" y="328">The customer sees the</text>
+      <text class="d-l" x="19" y="348">amount, the card</text>
+      <text class="d-l" x="19" y="368">reference, the history.</text>
+    </g>
+
+    <line class="d-line" x1="616" y1="326" x2="574" y2="326" marker-end="url(#b)"/>
+    <line class="d-line" x1="411" y1="326" x2="369" y2="326" marker-end="url(#b)"/>
+    <line class="d-line" x1="206" y1="326" x2="164" y2="326" marker-end="url(#b)"/>
+  </svg>
+
+  <p class="note-sm">Step 2 is a gate rather than a step. If the customer cannot be confirmed the request stops there, and the card is never touched.</p>
+
+  <div class="rule-soft"></div>
+
+  <div class="grid g2" style="gap:8mm">
+    <div>
+      <h3>What happens, in words</h3>
+      <ol class="steps">
+        <li>The browser posts the email and password to the Aggregator. The Aggregator passes them to Identity.</li>
+        <li>Identity checks the password against the customer record and signs a token containing the customer id and role.</li>
+        <li>The browser keeps the token and sends it with every later request.</li>
+        <li>The Aggregator forwards the token to Identity, which confirms it and returns the customer profile.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>And then</h3>
+      <ol class="steps steps-6">
+        <li>The Aggregator asks Payment to charge, and for the history, at the same time.</li>
+        <li>Payment looks the one-time key up in the database before doing anything else.</li>
+        <li>If the key is new, Payment calls the gateway and writes the transaction and its events to payment_db.</li>
+        <li>The Aggregator combines the profile, the transaction and the history into a single response.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Architecture</span><span>2</span></div>
+</section>
+
+<!-- ===================== PAGE 3 — DUPLICATE PROTECTION ===================== -->
+<section class="page">
+
+  <div class="doc-title">Stopping a double charge</div>
+  <p class="doc-sub">Every payment carries a key that can only be used once. The database enforces it, so a second press, a retry or a dropped connection cannot charge the customer twice.</p>
+
+  <svg class="d" viewBox="0 0 780 350" role="img" aria-label="How a duplicate payment is prevented">
+    <defs>
+      <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- first attempt -->
+    <rect class="d-box" x="8" y="14" width="356" height="140" rx="2"/>
+    <text class="d-t" x="24" y="40">First press — the key is new</text>
+    <rect class="d-box-l" x="24" y="56" width="150" height="62" rx="2"/>
+    <text class="d-l" x="36" y="80">The browser sends the</text>
+    <text class="d-l" x="36" y="100">key with the payment.</text>
+    <line class="d-line" x1="176" y1="87" x2="204" y2="87" marker-end="url(#c)"/>
+    <rect class="d-box-l" x="206" y="56" width="150" height="62" rx="2"/>
+    <text class="d-l" x="218" y="80">The card is charged</text>
+    <text class="d-l" x="218" y="100">and the result saved.</text>
+    <text class="d-note" x="24" y="142">One charge, one transaction row, one receipt.</text>
+
+    <!-- second attempt -->
+    <rect class="d-box" x="416" y="14" width="356" height="140" rx="2"/>
+    <text class="d-t" x="432" y="40">Second press — the same key comes back</text>
+    <rect class="d-box-l" x="432" y="56" width="150" height="62" rx="2"/>
+    <text class="d-l" x="444" y="80">The browser sends the</text>
+    <text class="d-l" x="444" y="100">same key again.</text>
+    <line class="d-line" x1="584" y1="87" x2="612" y2="87" marker-end="url(#c)"/>
+    <rect class="d-box-l" x="614" y="56" width="150" height="62" rx="2"/>
+    <text class="d-l" x="626" y="80">The stored result is</text>
+    <text class="d-l" x="626" y="100">returned. No charge.</text>
+    <text class="d-note" x="432" y="142">Two receipts shown, still one charge.</text>
+
+    <!-- database -->
+    <path class="cy-box" d="M300 214 a90 15 0 0 1 180 0 v66 a90 15 0 0 1 -180 0 z"/>
+    <ellipse class="cy-box" cx="390" cy="214" rx="90" ry="15"/>
+    <text class="cy-t" x="390" y="250" text-anchor="middle" style="font-size:13px">payment_db</text>
+    <text class="cy-s" x="390" y="268" text-anchor="middle">UNIQUE (customer, one-time key)</text>
+
+    <path class="d-line" d="M186 156 V196 H300" marker-end="url(#c)"/>
+    <path class="d-line" d="M594 156 V196 H480" marker-end="url(#c)"/>
+
+    <text class="d-note" x="8" y="318">The database is the final authority. Two requests arriving at the same instant cannot both win.</text>
+  </svg>
+
+  <div class="rule-soft"></div>
+
+  <h3>Why the database rather than the code</h3>
+  <p class="small">A check written as "has this key been seen before?" has a gap in it — two requests can both pass that check at the same moment and both go on to charge the card. A unique constraint has no gap: the second insert is refused by the database itself, whichever request arrives first. This is the approach Stripe uses. The key itself is generated by the app when the customer presses Pay and is kept if the request has to be retried, so a flaky connection cannot turn one intention into two charges.</p>
+
+  <h3 class="mt-6">What the customer gets back</h3>
+  <table class="t">
+    <thead><tr><th style="width:30%">Situation</th><th style="width:12%">Status</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>New key, first attempt</td><td class="mono">200</td><td>Charged once. Receipt and history shown.</td></tr>
+      <tr><td>Same key, same amount</td><td class="mono">200</td><td>The original receipt again. One key, one charge.</td></tr>
+      <tr><td>Same key, different amount</td><td class="mono">409</td><td>Refused. The key cannot be reused for another payment.</td></tr>
+      <tr><td>Card declined</td><td class="mono">402</td><td>Nothing taken. Recorded as failed, another card offered.</td></tr>
+      <tr><td>Session not confirmed</td><td class="mono">401</td><td>Ask the customer to sign in again. Nothing was charged.</td></tr>
+      <tr><td>Service did not answer</td><td class="mono">504</td><td>Recorded as failed. The customer can try again with the same key.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pfoot"><span>Architecture</span><span>3</span></div>
+</section>
+
+<!-- ===================== PAGE 4 — WHEN THINGS FAIL ===================== -->
+<section class="page">
+
+  <div class="doc-title">When something fails</div>
+  <p class="doc-sub">Services fail in ordinary ways. Each case below has one defined outcome, and none of them leave the customer waiting on a request that never finishes.</p>
+
+  <svg class="d" viewBox="0 0 780 250" role="img" aria-label="Two failure cases">
+    <defs>
+      <marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- case one -->
+    <rect class="d-box" x="8" y="10" width="366" height="220" rx="2"/>
+    <text class="d-t" x="24" y="38">Identity is unavailable</text>
+
+    <rect class="d-box-l" x="24" y="56" width="110" height="46" rx="2"/>
+    <text class="d-l" x="79" y="84" text-anchor="middle">Browser</text>
+    <rect class="d-box-l" x="166" y="56" width="110" height="46" rx="2"/>
+    <text class="d-l" x="221" y="84" text-anchor="middle">Aggregator</text>
+    <rect class="d-box-l" x="298" y="56" width="60" height="46" rx="2"/>
+    <text class="d-l" x="328" y="84" text-anchor="middle" style="font-size:10.5px">Identity</text>
+
+    <line class="d-line" x1="136" y1="79" x2="162" y2="79" marker-end="url(#e)"/>
+    <line class="d-line" x1="278" y1="79" x2="294" y2="79" marker-end="url(#e)"/>
+    <path class="d-dash" d="M328 104 V126 H221 V106" marker-end="url(#e)"/>
+    <text class="d-l" x="275" y="142" text-anchor="middle" style="font-size:11px">not answering</text>
+
+    <text class="d-l" x="24" y="168">The request stops at the gate.</text>
+    <text class="d-l" x="24" y="188">The customer is asked to sign in again.</text>
+    <text class="d-l" x="24" y="208">Payment is never called, so nothing</text>
+    <text class="d-l" x="24" y="226">is charged.</text>
+
+    <!-- case two -->
+    <rect class="d-box" x="406" y="10" width="366" height="220" rx="2"/>
+    <text class="d-t" x="422" y="38">The card gateway is slow</text>
+
+    <rect class="d-box-l" x="422" y="56" width="120" height="46" rx="2"/>
+    <text class="d-l" x="482" y="84" text-anchor="middle">Payment</text>
+    <rect class="d-box-l" x="586" y="56" width="120" height="46" rx="2"/>
+    <text class="d-l" x="646" y="84" text-anchor="middle">Gateway</text>
+
+    <line class="d-line" x1="544" y1="79" x2="582" y2="79" marker-end="url(#e)"/>
+    <path class="d-dash" d="M482 112 V132 H540 V112" marker-end="url(#e)"/>
+    <text class="d-l" x="482" y="152" style="font-size:11px">3 second timeout,</text>
+    <text class="d-l" x="482" y="170" style="font-size:11px">then two retries</text>
+
+    <text class="d-l" x="422" y="200">The attempt is recorded as failed</text>
+    <text class="d-l" x="422" y="220">and the customer is told plainly.</text>
+  </svg>
+
+  <div class="rule-soft"></div>
+
+  <table class="t">
+    <thead><tr><th style="width:26%">Call</th><th style="width:20%">Limit</th><th style="width:18%">On giving up</th><th>What the customer sees</th></tr></thead>
+    <tbody>
+      <tr><td>Browser to Aggregator</td><td>10 seconds</td><td class="mono">504</td><td>"We could not reach the payment service. Please try again."</td></tr>
+      <tr><td>Aggregator to Identity</td><td>3 seconds</td><td class="mono">401</td><td>"Your session has expired — please sign in again."</td></tr>
+      <tr><td>Aggregator to Payment</td><td>5 seconds</td><td class="mono">504</td><td>"We could not reach the payment service. Please try again."</td></tr>
+      <tr><td>Payment to gateway</td><td>3 seconds, two retries</td><td class="mono">504</td><td>"That card could not be charged. Please try again."</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note-sm">Two more things are built in. A single request id is generated at the front door and passed down every hop, so one transaction can be traced from the browser to the gateway and back. And every status change on a transaction is written to an append-only event trail, so the history can always explain what happened and when.</p>
+
+  <h3 class="mt-6">When only part of a screen fails</h3>
+  <p class="small">A read-only screen can survive one service being down. If the transaction history cannot be fetched but the payment itself went through, the Aggregator returns the payment and marks the history as temporarily unavailable. The customer is not shown an error for something that actually succeeded, and a completed payment is never reversed because a list of receipts was slow.</p>
+
+  <div class="pfoot"><span>Architecture</span><span>4</span></div>
+</section>
+
+<!-- ===================== PAGE 5 — SERVICE TO SERVICE SECURITY ===================== -->
+<section class="page">
+  <div class="doc-title">Service to service security</div>
+  <p class="doc-sub">There is one credential in the whole system — the customer's token. The Aggregator passes the same token on to Identity and Payment, and each of them checks it for itself.</p>
+
+  <svg class="d" viewBox="0 0 780 314" role="img" aria-label="How the token is passed between the services">
+    <defs>
+      <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- browser, outside the boundary -->
+    <rect class="d-box" x="16" y="88" width="120" height="72" rx="2"/>
+    <text class="d-t" x="76" y="116" text-anchor="middle">Browser</text>
+    <text class="d-l" x="76" y="138" text-anchor="middle">holds the</text>
+    <text class="d-l" x="76" y="156" text-anchor="middle">customer's token</text>
+
+    <!-- internal boundary -->
+    <rect x="196" y="18" width="568" height="172" rx="2" fill="none" stroke="#999" stroke-width="1.1" stroke-dasharray="6 5"/>
+    <text class="d-l" x="210" y="38">Internal network — the internal services are not reachable from the browser</text>
+
+    <!-- aggregator -->
+    <rect class="d-box-l" x="226" y="66" width="150" height="72" rx="2"/>
+    <text class="d-t" x="301" y="96" text-anchor="middle">Aggregator</text>
+    <text class="d-l" x="301" y="114" text-anchor="middle">the only public</text>
+    <text class="d-l" x="301" y="132" text-anchor="middle">service</text>
+
+    <!-- identity -->
+    <rect class="d-box" x="460" y="46" width="150" height="56" rx="2"/>
+    <text class="d-t" x="535" y="72" text-anchor="middle">Identity</text>
+    <text class="d-s" x="535" y="90" text-anchor="middle">port 3001</text>
+
+    <!-- payment -->
+    <rect class="d-box" x="460" y="118" width="150" height="56" rx="2"/>
+    <text class="d-t" x="535" y="144" text-anchor="middle">Payment</text>
+    <text class="d-s" x="535" y="162" text-anchor="middle">port 3002</text>
+
+    <!-- signing key -->
+    <rect class="d-box" x="632" y="46" width="118" height="80" rx="2"/>
+    <text class="d-t" x="691" y="72" text-anchor="middle" style="font-size:11.5px">Signing key</text>
+    <text class="d-l" x="691" y="94" text-anchor="middle">in the service's</text>
+    <text class="d-l" x="691" y="112" text-anchor="middle">environment</text>
+
+    <!-- arrows -->
+    <line class="d-line" x1="138" y1="124" x2="222" y2="124" marker-end="url(#f)"/>
+    <text class="n-arrow" x="180" y="114" text-anchor="middle">the token</text>
+
+    <path class="d-line" d="M376 86 H400 V74 H456" marker-end="url(#f)"/>
+    <text class="n-arrow" x="452" y="64" text-anchor="end">the same token</text>
+
+    <path class="d-line" d="M376 118 H400 V146 H456" marker-end="url(#f)"/>
+    <text class="n-arrow" x="452" y="168" text-anchor="end">the same token</text>
+
+    <!-- explanation -->
+    <rect class="d-box" x="16" y="214" width="748" height="90" rx="2"/>
+    <text class="d-t" x="32" y="240">Why each service checks the token for itself</text>
+    <text class="d-l" x="32" y="266">The token says which customer the request is about. The Aggregator passes the same token on to Identity</text>
+    <text class="d-l" x="32" y="283">and Payment, so each of them verifies it for itself instead of taking the Aggregator's word for it.</text>
+  </svg>
+
+  <div class="rule-soft"></div>
+
+  <h3>What happens if the check fails</h3>
+  <table class="t">
+    <thead><tr><th style="width:30%">Situation</th><th style="width:30%">What the platform does</th><th style="width:10%">Status</th><th>What the customer sees</th></tr></thead>
+    <tbody>
+      <tr><td>The token is missing or malformed</td><td>Rejected before any work is done</td><td class="mono">401</td><td>"Your session has expired — please sign in again."</td></tr>
+      <tr><td>The token has expired</td><td>Rejected by Identity, so no charge is attempted</td><td class="mono">401</td><td>"Your session has expired — please sign in again."</td></tr>
+      <tr><td>The token was not signed by us</td><td>The signature does not match, so it is rejected</td><td class="mono">401</td><td>"Your session has expired — please sign in again."</td></tr>
+      <tr><td>The browser tries to reach an internal service</td><td>It cannot — those services are not exposed outside the internal network</td><td>—</td><td>Nothing. The request never arrives.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="mt-6">How the token is protected</h3>
+  <ul class="plain" style="padding-left:5mm;font-size:9.5pt">
+    <li><b class="strong">It is signed.</b> Any change to its contents invalidates it, so the customer id, the role and the expiry cannot be edited by whoever holds it.</li>
+    <li><b class="strong">It is short-lived.</b> Fifteen minutes, so a token that does leak goes stale quickly and the customer signs in again without noticing.</li>
+    <li><b class="strong">The signing key never leaves the services.</b> It lives in an environment variable, not in the code and not in the browser bundle. A browser can read the token; it can never forge one.</li>
+    <li><b class="strong">Every service verifies it independently.</b> No service has to take another service's word for who the customer is.</li>
+    <li><b class="strong">It carries no card details.</b> Only the customer id, their role and the expiry — nothing sensitive.</li>
+  </ul>
+
+  <p class="note-sm mt-4">Before this goes live: the demo signs tokens with one shared secret. Production should use RS256 with a published key set, so tokens are signed in one place and verified by all of them, and a key can be rotated or revoked on its own; mutual TLS is added between the services; and rate limiting is applied to the public routes.</p>
+
+  <div class="pfoot"><span>Architecture</span><span>5</span></div>
+</section>
+
+</body>
+</html>

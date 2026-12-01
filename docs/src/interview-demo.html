@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment Aggregator Microservices — Interview Demo Notes</title>
+<link rel="stylesheet" href="assets/interview.css">
+</head>
+<body>
+
+<!-- ===================== PAGE 1 — COVER ===================== -->
+<section class="page cover">
+  <div class="cover-in">
+    <div class="kicker">Interview demo notes · not a client document</div>
+    <h1>Payment Aggregator Microservices</h1>
+    <p class="sub">Three small services that take a customer's payment and make sure they are only ever charged once. These notes are the talking points for the demo — six pages, one diagram per idea, nothing more.</p>
+
+    <div class="cover-box">
+      <div class="kicker">The whole thing in five sentences</div>
+      <ol class="steps" style="margin-bottom:0">
+        <li>The customer signs in on a React web app and gets a signed <b>JWT</b>.</li>
+        <li>The app calls the <b>Aggregator</b> service — the only one the browser can reach.</li>
+        <li>The Aggregator asks the <b>Identity</b> service to confirm who the customer is. If this fails, nothing else happens.</li>
+        <li>The Aggregator then asks the <b>Payment</b> service to take the money and fetch the history.</li>
+        <li>Every payment carries a one-time key, and the database guarantees that key is only ever used once — so a double click charges the customer once.</li>
+      </ol>
+    </div>
+
+    <div class="meta">
+      <div>Stack<b>NestJS · PostgreSQL · React + Vite · JWT</b></div>
+      <div>Services<b>Aggregator · Identity · Payment</b></div>
+      <div>Database<b>One Postgres, two databases</b></div>
+      <div>Gateway<b>Stripe, mocked for the demo</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PAGE 2 — OVERVIEW ===================== -->
+<section class="page">
+  <div class="phead"><span class="l">Payment Aggregator Microservices</span><span class="r">Interview notes · 1 of 5</span></div>
+
+  <h2>The system in one picture</h2>
+  <p class="lead">Three services, one database server, one mocked card gateway. The browser only ever talks to the Aggregator.</p>
+
+  <div class="box-light" style="margin-bottom:4mm">
+    <span class="mono" style="font-weight:700">Say this:</span> <span class="small">"The browser talks to one service, the Aggregator. The Aggregator asks Identity who the customer is, then asks Payment to charge the card, then returns one combined answer."</span>
+  </div>
+
+  <svg class="d" viewBox="0 0 780 400" role="img" aria-label="Overview of the three services">
+    <defs>
+      <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,1 L9,5 L0,9 z" fill="#111"/>
+      </marker>
+    </defs>
+
+    <!-- browser -->
+    <rect class="d-box" x="14" y="165" width="132" height="66" rx="3"/>
+    <text class="d-t" x="80" y="192" text-anchor="middle">Browser</text>
+    <text class="d-s" x="80" y="209" text-anchor="middle">React + Vite</text>
+    <text class="d-s" x="80" y="223" text-anchor="middle">port 5173</text>
+
+    <!-- aggregator -->
+    <rect class="d-box-l" x="212" y="150" width="170" height="96" rx="3"/>
+    <text class="d-t" x="297" y="178" text-anchor="middle">Aggregator</text>
+    <text class="d-s" x="297" y="195" text-anchor="middle">port 3000</text>
+    <text class="d-s" x="297" y="215" text-anchor="middle">the only public</text>
+    <text class="d-s" x="297" y="230" text-anchor="middle">service · stores nothing</text>
+
+    <!-- identity -->
+    <rect class="d-box" x="452" y="58" width="160" height="80" rx="3"/>
+    <text class="d-t" x="532" y="86" text-anchor="middle">Identity</text>
+    <text class="d-s" x="532" y="103" text-anchor="middle">port 3001</text>
+    <text class="d-s" x="532" y="122" text-anchor="middle">checks the token</text>
+
+    <!-- payment -->
+    <rect class="d-box" x="452" y="182" width="160" height="80" rx="3"/>
+    <text class="d-t" x="532" y="210" text-anchor="middle">Payment</text>
+    <text class="d-s" x="532" y="227" text-anchor="middle">port 3002</text>
+    <text class="d-s" x="532" y="246" text-anchor="middle">charges the card</text>
+
+    <!-- mock gateway -->
+    <rect class="d-box" x="452" y="306" width="160" height="70" rx="3"/>
+    <text class="d-t" x="532" y="333" text-anchor="middle">Mock Stripe</text>
+    <text class="d-s" x="532" y="350" text-anchor="middle">port 3003</text>
+    <text class="d-s" x="532" y="365" text-anchor="middle">stands in for the real API</text>
+
+    <!-- databases -->
+    <rect class="d-box" x="660" y="64" width="106" height="68" rx="3"/>
+    <text class="d-t" x="713" y="92" text-anchor="middle" style="font-size:11.5px">identity_db</text>
+    <text class="d-s" x="713" y="110" text-anchor="middle" style="font-size:10px">customers</text>
+    <text class="d-s" x="713" y="124" text-anchor="middle" style="font-size:10px">roles</text>
+
+    <rect class="d-box" x="660" y="188" width="106" height="68" rx="3"/>
+    <text class="d-t" x="713" y="216" text-anchor="middle" style="font-size:11.5px">payment_db</text>
+    <text class="d-s" x="713" y="234" text-anchor="middle" style="font-size:10px">transactions</text>
+    <text class="d-s" x="713" y="248" text-anchor="middle" style="font-size:10px">events</text>
+
+    <!-- arrows -->
+    <line class="d-line" x1="146" y1="198" x2="208" y2="198" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="177" cy="180" r="9"/><text class="d-num" x="177" y="184" text-anchor="middle">1</text>
+
+    <path class="d-line" d="M382 178 H418 V98 H448" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="418" cy="138" r="9"/><text class="d-num" x="418" y="142" text-anchor="middle">2</text>
+
+    <line class="d-line" x1="382" y1="222" x2="448" y2="222" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="415" cy="204" r="9"/><text class="d-num" x="415" y="208" text-anchor="middle">3</text>
+
+    <line class="d-line" x1="612" y1="98" x2="656" y2="98" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="634" cy="80" r="9"/><text class="d-num" x="634" y="84" text-anchor="middle">4</text>
+
+    <line class="d-line" x1="612" y1="222" x2="656" y2="222" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="634" cy="204" r="9"/><text class="d-num" x="634" y="208" text-anchor="middle">5</text>
+
+    <line class="d-line" x1="532" y1="262" x2="532" y2="302" marker-end="url(#a1)"/>
+    <circle class="d-circle" cx="556" cy="282" r="9"/><text class="d-num" x="556" y="286" text-anchor="middle">6</text>
+  </svg>
+
+  <div class="fig-cap"><b>Figure 1.</b> 1 Customer signs in. 2 Aggregator asks Identity. 3 Aggregator asks Payment. 4–5 Each service reads its own database. 6 Payment calls the card gateway.</div>
+
+  <div class="divider rule-soft"></div>
+
+  <div class="grid g2">
+    <div>
+      <h3>Why three services and not one?</h3>
+      <ul class="plain">
+        <li>Each service owns one job and one piece of data, so each can be changed, tested and replaced on its own.</li>
+        <li>The browser can only reach one of them, so the other two are not exposed.</li>
+        <li>Payment is the slow part (it waits on the card gateway), so it can be scaled without touching the rest.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What is deliberately simple</h3>
+      <ul class="plain">
+        <li>The Aggregator keeps no data at all — no database, no session store.</li>
+        <li>Calls are plain JSON over HTTP. No message queue yet.</li>
+        <li>The card gateway is a local mock, so the demo cannot move real money.</li>
+        <li>Two databases, not three — the Aggregator needs none.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Interview demo notes</span><span>2</span></div>
+</section>
+
+<!-- ===================== PAGE 3 — FLOW ===================== -->
+<section class="page">
+  <div class="phead"><span class="l">Payment Aggregator Microservices</span><span class="r">Interview notes · 2 of 5</span></div>
+
+  <h2>What happens when the customer presses Pay</h2>
+  <p class="lead">Ten steps. The one thing worth drawing attention to is step 4: the two calls to the internal services happen at the same time.</p>
+
+  <div class="box-light" style="margin-bottom:4mm">
+    <span class="mono" style="font-weight:700">Say this:</span> <span class="small">"Identity is a gate, not a step. It has to pass before we try to take any money. Once it passes, the charge and the history run in parallel."</span>
+  </div>
+
+  <svg class="d" viewBox="0 0 780 150" role="img" aria-label="Identity as a gate, then parallel calls">
+    <rect class="d-box" x="10" y="42" width="120" height="58" rx="3"/>
+    <text class="d-t" x="70" y="68" text-anchor="middle" style="font-size:12px">Browser</text>
+    <text class="d-s" x="70" y="86" text-anchor="middle" style="font-size:10px">signed in</text>
+
+    <rect class="d-box-l" x="200" y="42" width="130" height="58" rx="3"/>
+    <text class="d-t" x="265" y="68" text-anchor="middle" style="font-size:12px">Aggregator</text>
+    <text class="d-s" x="265" y="86" text-anchor="middle" style="font-size:10px">asks both at once</text>
+
+    <rect class="d-box" x="430" y="6" width="150" height="50" rx="3"/>
+    <text class="d-t" x="505" y="30" text-anchor="middle" style="font-size:12px">Identity</text>
+    <text class="d-s" x="505" y="46" text-anchor="middle" style="font-size:10px">who is this?</text>
+
+    <rect class="d-box" x="430" y="86" width="150" height="50" rx="3"/>
+    <text class="d-t" x="505" y="110" text-anchor="middle" style="font-size:12px">Payment</text>
+    <text class="d-s" x="505" y="126" text-anchor="middle" style="font-size:10px">charge + history</text>
+
+    <rect class="d-box" x="650" y="42" width="118" height="58" rx="3"/>
+    <text class="d-t" x="709" y="68" text-anchor="middle" style="font-size:12px">Browser</text>
+    <text class="d-s" x="709" y="86" text-anchor="middle" style="font-size:10px">one reply</text>
+
+    <line class="d-line" x1="130" y1="71" x2="196" y2="71" marker-end="url(#a1)"/>
+    <path class="d-line" d="M330 62 V31 H426" marker-end="url(#a1)"/>
+    <path class="d-line" d="M330 80 V111 H426" marker-end="url(#a1)"/>
+    <path class="d-line" d="M580 31 H620 V71 H646" marker-end="url(#a1)"/>
+    <path class="d-line" d="M580 111 H620 V71 H646" marker-end="url(#a1)"/>
+    <text class="d-note" x="134" y="60">token</text>
+    <text class="d-note" x="345" y="26">must pass</text>
+    <text class="d-note" x="345" y="134">if it passes</text>
+  </svg>
+
+  <div class="fig-cap"><b>Figure 2.</b> Identity is a gate — if it fails, Payment is never called. Once it passes, both calls run at the same time.</div>
+
+  <div class="divider rule-soft"></div>
+
+  <div class="grid g2" style="gap:7mm">
+    <div>
+      <h3>Steps 1 to 5</h3>
+      <ol class="steps">
+        <li>The customer enters their email and password on the React app.</li>
+        <li>The app calls <span class="mono">POST /auth/login</span> on the Aggregator.</li>
+        <li>The Aggregator passes the details to Identity. Identity checks the password against <span class="mono">identity_db</span> and signs a <b>JWT</b> with the customer's id and role in it.</li>
+        <li>The app gets the token back and stores it. Every later call carries it in the <span class="mono">Authorization: Bearer</span> header.</li>
+        <li>The Aggregator forwards that token to Identity to confirm the customer, and the customer profile comes back.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Steps 6 to 10</h3>
+      <ol class="steps steps-6">
+        <li>The Aggregator sends the payment request to Payment, with the customer's token so Payment can check it too, and the one-time key from the browser.</li>
+        <li>Payment checks the key against <span class="mono">payment_db</span>. If it has been used before, it stops there.</li>
+        <li>Payment calls the card gateway. The mock approves or declines based on the test card.</li>
+        <li>Payment writes the transaction and an event to <span class="mono">payment_db</span>, then returns the transaction.</li>
+        <li>The Aggregator combines the customer profile, the transaction and the history into one reply. The app shows the receipt.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="box mt-6">
+    <h3 style="margin-bottom:1.5mm">One request ID throughout</h3>
+    <p class="small tight">A single identifier is generated at the front door and passed down every hop. If a customer reports a problem, one search finds the whole chain — which service was slow, what the gateway said, what was written to the database.</p>
+  </div>
+
+  <div class="pfoot"><span>Interview demo notes</span><span>3</span></div>
+</section>
+
+<!-- ===================== PAGE 4 — IDEMPOTENCY ===================== -->
+<section class="page">
+  <div class="phead"><span class="l">Payment Aggregator Microservices</span><span class="r">Interview notes · 3 of 5</span></div>
+
+  <h2>Stopping the customer being charged twice</h2>
+  <p class="lead">This is the part I would talk about for the longest. Duplicate charges are not a rare edge case — double-clicked buttons, flaky mobile networks and automatic retries all cause them.</p>
+
+  <div class="box-light" style="margin-bottom:4mm">
+    <span class="mono" style="font-weight:700">Say this:</span> <span class="small">"The protection is a one-time key on the payment, and a unique constraint in the database. Application code cannot bypass it — even if two requests arrive at the same instant, the database refuses the second one."</span>
+  </div>
+
+  <div class="grid g-64" style="align-items:start">
+    <div>
+      <svg class="d" viewBox="0 0 470 300" role="img" aria-label="How the one-time key prevents a second charge">
+        <text class="d-t" x="55" y="20" text-anchor="middle" style="font-size:11.5px">Browser</text>
+        <text class="d-t" x="235" y="20" text-anchor="middle" style="font-size:11.5px">Payment service</text>
+        <text class="d-t" x="405" y="20" text-anchor="middle" style="font-size:11.5px">Database</text>
+
+        <line class="d-dash" x1="55" y1="30" x2="55" y2="288"/>
+        <line class="d-dash" x1="235" y1="30" x2="235" y2="288"/>
+        <line class="d-dash" x1="405" y1="30" x2="405" y2="288"/>
+
+        <text class="d-l" x="62" y="56">key = 4f2a…</text>
+        <line class="d-line" x1="55" y1="66" x2="230" y2="66" marker-end="url(#a1)"/>
+        <text class="d-l" x="242" y="63">insert key</text>
+        <line class="d-line" x1="235" y1="88" x2="400" y2="88" marker-end="url(#a1)"/>
+
+        <text class="d-l" x="242" y="112">allowed</text>
+        <line class="d-dash" x1="400" y1="120" x2="240" y2="120" marker-end="url(#a1)"/>
+        <text class="d-l" x="245" y="144">charge the card, save result</text>
+
+        <line class="d-dash" x1="60" y1="180" x2="230" y2="180" marker-end="url(#a1)"/>
+        <text class="d-l" x="62" y="172">same key again</text>
+        <line class="d-line" x1="235" y1="202" x2="400" y2="202" marker-end="url(#a1)"/>
+        <text class="d-l" x="242" y="198">look it up</text>
+        <line class="d-dash" x1="400" y1="228" x2="240" y2="228" marker-end="url(#a1)"/>
+        <text class="d-l" x="242" y="248">already used — return the</text>
+        <text class="d-l" x="242" y="262">stored result, no new charge</text>
+
+        <text class="d-note" x="55" y="288">UNIQUE (customer, key) in the database</text>
+      </svg>
+      <div class="fig-cap"><b>Figure 3.</b> The second request with the same key is recognised and answered with the first result.</div>
+    </div>
+
+    <div>
+      <h3>The rule</h3>
+      <ul class="plain">
+        <li>The browser generates a fresh key each time the customer presses Pay, and reuses it if it retries.</li>
+        <li>Payment stores the key, a fingerprint of the request, and the result.</li>
+        <li>The database has a unique constraint on <span class="mono">(customer, key)</span>. The second insert is refused by the database itself.</li>
+      </ul>
+
+      <h3 class="mt-6">What happens in each case</h3>
+      <table class="t">
+        <thead><tr><th style="width:44%">Situation</th><th>Outcome</th></tr></thead>
+        <tbody>
+          <tr><td>New key, first attempt</td><td>Charged. <span class="mono">200</span></td></tr>
+          <tr><td>Same key, same amount</td><td>Original result replayed. The customer sees the receipt twice, is charged once. <span class="mono">200</span></td></tr>
+          <tr><td>Same key, different amount</td><td>Refused — the key was reused for a different payment. <span class="mono">409</span></td></tr>
+          <tr><td>Card declined</td><td>Recorded as failed with the reason. <span class="mono">402</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="box mt-6" style="padding:3.5mm 5mm">
+        <h3 style="margin-bottom:1.5mm">Why the database, not the code</h3>
+        <p class="small tight">A check like "does this key already exist?" written in application code has a gap in it — two requests can both pass the check at the same moment. A unique constraint has no gap. This is the approach Stripe itself uses.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Interview demo notes</span><span>4</span></div>
+</section>
+
+<!-- ===================== PAGE 5 — PARTS AND DATA ===================== -->
+<section class="page">
+  <div class="phead"><span class="l">Payment Aggregator Microservices</span><span class="r">Interview notes · 4 of 5</span></div>
+
+  <h2>The parts, the data and the stack</h2>
+  <p class="lead">Everything runs on one Postgres container with two databases, three Node services and one React app. It starts with one command.</p>
+
+  <h3>The three services</h3>
+  <table class="t">
+    <thead>
+      <tr><th style="width:16%">Service</th><th style="width:32%">What it is for</th><th style="width:26%">What it stores</th><th>What it never sees</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><b>Aggregator</b><br><span class="tiny">:3000</span></td><td>The public door. Confirms the customer, asks Payment to charge, returns one combined reply.</td><td>Nothing at all — no database, no session store.</td><td>Card details, and any other customer's data.</td></tr>
+      <tr><td><b>Identity</b><br><span class="tiny">:3001</span></td><td>The authority on customers. Verifies the token, loads the customer, holds the roles.</td><td><span class="mono">identity_db</span> — customers, roles, refresh tokens.</td><td>Anything about payments or cards.</td></tr>
+      <tr><td><b>Payment</b><br><span class="tiny">:3002</span></td><td>The money service. Guards against duplicates, calls the gateway, records the outcome.</td><td><span class="mono">payment_db</span> — transactions and an append-only event trail.</td><td>Passwords, and other customers' transactions.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid g-64" style="margin-top:6mm;align-items:start">
+    <div>
+      <h3>The API the browser actually uses</h3>
+      <table class="t">
+        <thead><tr><th style="width:46%">Call</th><th style="width:22%">Returns</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">POST /auth/login</span></td><td><span class="mono">200</span></td><td>Email and password in, a JWT out.</td></tr>
+          <tr><td><span class="mono">GET /me</span></td><td><span class="mono">200</span></td><td>Profile plus a summary, gathered from both services.</td></tr>
+          <tr><td><span class="mono">POST /payments</span></td><td><span class="mono">200 / 402</span></td><td>Needs the <span class="mono">Idempotency-Key</span> header.</td></tr>
+          <tr><td><span class="mono">GET /payments</span></td><td><span class="mono">200</span></td><td>Transaction history for the signed-in customer.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Stack and why</h3>
+      <table class="t">
+        <tbody>
+          <tr><td><b>NestJS</b></td><td>Structure, guards and validation built in.</td></tr>
+          <tr><td><b>PostgreSQL</b></td><td>Unique constraints — the backbone of the duplicate guard.</td></tr>
+          <tr><td><b>React + Vite</b></td><td>Fast to start, familiar to every web team.</td></tr>
+          <tr><td><b>JWT</b></td><td>Signed and self-contained, so it verifies without a lookup.</td></tr>
+          <tr><td><b>Docker Compose</b></td><td>One command brings the whole stack up.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="divider rule-soft"></div>
+
+  <div class="grid g2">
+    <div>
+      <h3>Security, in one paragraph</h3>
+      <p class="small">The customer proves who they are once, at sign-in, and gets a token that Identity signs. Every later call carries that token, and each service checks it for itself rather than trusting whoever called. The browser can only reach the Aggregator; the two internal services sit on the internal network and are not reachable from outside, so even if it guessed their addresses it could not call them. Card details are handed to the gateway and never written down anywhere — only the reference and the outcome are kept.</p>
+    </div>
+    <div>
+      <h3>Testing, in one paragraph</h3>
+      <p class="small">Unit tests on the idempotency logic and the token checks. Integration tests against a real Postgres, because the unique constraint is the thing being tested and a mocked database would test nothing. End-to-end tests that go through the Aggregator exactly as the browser does, including the double-submit case and the declined card.</p>
+    </div>
+  </div>
+
+  <div class="pfoot"><span>Interview demo notes</span><span>5</span></div>
+</section>
+
+<!-- ===================== PAGE 6 — Q&A ===================== -->
+<section class="page">
+  <div class="phead"><span class="l">Payment Aggregator Microservices</span><span class="r">Interview notes · 5 of 5</span></div>
+
+  <h2>Questions I would expect, and how I would answer</h2>
+
+  <div class="grid g2" style="gap:5mm 8mm;align-items:start">
+    <div class="stack" style="gap:4mm">
+      <div class="qa">
+        <div class="q">Why an Aggregator instead of letting the browser call all three?</div>
+        <div class="a">One public door means the browser holds one token and one address, and the internal services are never exposed. It also gives one place to log the customer's journey and to apply rate limits. If I did not need that, I would skip it — it is a deliberate trade of some flexibility for a smaller attack surface.</div>
+      </div>
+      <div class="qa">
+        <div class="q">How do you stop a customer being charged twice?</div>
+        <div class="a">A one-time key on the payment, plus a unique constraint in the database. A repeat with the same key returns the original result instead of charging again. A repeat with the same key but a different amount is refused with a 409.</div>
+      </div>
+      <div class="qa">
+        <div class="q">What happens if Identity is down?</div>
+        <div class="a">The request stops at the gate. The customer gets a 401 and is asked to sign in again. No charge is attempted — which is the whole point of making Identity a gate rather than just another step.</div>
+      </div>
+      <div class="qa">
+        <div class="q">What if the card gateway hangs?</div>
+        <div class="a">A short timeout, a limited number of retries with a growing gap, then the transaction is recorded as failed and the customer gets a clear message. The request never hangs indefinitely.</div>
+      </div>
+    </div>
+
+    <div class="stack" style="gap:4mm">
+      <div class="qa">
+        <div class="q">How would this scale?</div>
+        <div class="a">The Aggregator keeps no data, so I can run several behind a load balancer with no sticky sessions. Payment is the bottleneck because it waits on the gateway, so it scales on its own. Identity is the least loaded and scales last.</div>
+      </div>
+      <div class="qa">
+        <div class="q">What is the weakest part of this design?</div>
+        <div class="a">Everything is a direct call. If Payment is unavailable the whole flow fails rather than degrading. The fix is a queue — the Aggregator accepts the payment, writes it as pending, and a worker picks it up. I left it out to keep the demo readable, but it is the first thing I would add.</div>
+      </div>
+      <div class="qa">
+        <div class="q">Is this safe to put in production?</div>
+        <div class="a">The design already covers the important parts — the token, the unique constraint, the timeouts, and each service owning only its own data. Before launch it still needs the real Stripe keys and webhooks, RS256 instead of a shared secret, mutual TLS between services, rate limiting, and real load testing.</div>
+      </div>
+      <div class="qa">
+        <div class="q">How do you know it works?</div>
+        <div class="a">The end-to-end tests cover the cases that matter: a normal payment, a declined card, the same key submitted twice, the same key with a different amount, and Identity being unavailable. I would also load-test the duplicate case, because that is where a race condition would show up if one existed.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider rule-soft"></div>
+
+  <div class="box">
+    <h3 style="margin-bottom:1.5mm">If I had a week more, this is the order I would work in</h3>
+    <ol class="steps" style="margin-bottom:0">
+      <li>Real Stripe keys and webhook handling, so the demo stops being a simulation.</li>
+      <li>RS256 with a published key set, so the services no longer share one secret.</li>
+      <li>Mutual TLS between the three services, and rate limiting on the public routes.</li>
+      <li>A queue in front of Payment, so a slow gateway does not hold the customer's request open.</li>
+      <li>Centralised logging and alerts on the metrics that matter — error rate, gateway latency, and duplicate-key hits.</li>
+    </ol>
+  </div>
+
+  <div class="pfoot"><span>Interview demo notes</span><span>6</span></div>
+</section>
+
+</body>
+</html>
